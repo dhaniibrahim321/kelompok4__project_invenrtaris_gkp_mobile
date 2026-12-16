@@ -1,19 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/opname/presentation/pages/opname_page.dart';
 import '../../features/transaksi/presentation/pages/transaksi_hub_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/core_widgets.dart';
 
-/// Kerangka navigasi utama SIGKP Mobile (5 tab NavigationBar).
-///
-/// Tiap anggota mengganti widget placeholder pada slot tab miliknya
-/// setelah modul Clean Architecture di `lib/features/<fitur>/` selesai:
-/// - Tab 0 (Beranda)   : Nawaf  (`feat/dashboard`)
-/// - Tab 1 (Stok)      : Indra  (`feat/stok-barang`)
-/// - Tab 2 (Transaksi) : Hub    (Dhani, Aiko, Indra)
-/// - Tab 3 (Opname)    : Nawaf  (`feat/stock-opname`)
-/// - Tab 4 (Barang)    : Aiko   (`feat/kelola-barang`)
 class MainShell extends StatefulWidget {
   const MainShell({super.key, this.initialIndex = 0});
 
@@ -41,15 +33,15 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final pages = <Widget>[
       DashboardPage(onNavigateTab: _onTabSelected),
-      const _ModulePlaceholderPage(
+      _ModulePlaceholderPage(
         title: 'Stok Barang',
         moduleName: 'Stok Barang & Detail Kloter FEFO',
         ownerLabel: 'Indra • branch feat/stok-barang',
         icon: Icons.inventory_2_outlined,
       ),
-      const TransaksiHubScreen(),
-      const OpnamePage(),
-      const _ModulePlaceholderPage(
+      TransaksiHubScreen(),
+      OpnamePage(),
+      _ModulePlaceholderPage(
         title: 'Kelola Barang',
         moduleName: 'Kelola Master Produk',
         ownerLabel: 'Aiko • branch feat/kelola-barang',
@@ -63,13 +55,13 @@ class _MainShellState extends State<MainShell> {
         children: pages,
       ),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
         child: NavigationBar(
           selectedIndex: _currentIndex,
           onDestinationSelected: _onTabSelected,
-          destinations: const [
+          destinations: [
             NavigationDestination(
               icon: Icon(Icons.dashboard_outlined),
               selectedIcon: Icon(Icons.dashboard_rounded),

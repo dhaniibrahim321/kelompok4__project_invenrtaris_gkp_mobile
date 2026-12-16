@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/core_widgets.dart';
+import '../../../auth/presentation/pages/profile_page.dart';
 import '../../../scanner/domain/usecases/find_barang_by_sku.dart';
 import '../../../scanner/presentation/pages/barcode_scanner_page.dart';
 import '../../domain/entities/aktivitas_item.dart';
@@ -110,7 +111,11 @@ class _DashboardPageState extends State<DashboardPage> {
         actions: [
           IconButton(
             tooltip: 'Profil & Logout',
-            onPressed: () => _showPendingNotice('Profil & Logout', 'feat/auth'),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ProfilePage()),
+              );
+            },
             icon: const CircleAvatar(
               radius: 16,
               backgroundColor: AppColors.primarySoft,

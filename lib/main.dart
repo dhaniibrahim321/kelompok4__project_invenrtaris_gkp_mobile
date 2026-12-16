@@ -4,15 +4,15 @@ import 'package:provider/provider.dart';
 
 import 'core/config/supabase_config.dart';
 import 'core/di/app_providers.dart';
-import 'core/navigation/main_shell.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/presentation/pages/auth_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
   await SupabaseConfig.initialize();
 
-  runApp(const SigkpApp());
+  runApp(SigkpApp());
 }
 
 class SigkpApp extends StatelessWidget {
@@ -26,8 +26,7 @@ class SigkpApp extends StatelessWidget {
       title: 'SIGKP Mobile',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      // Akan diganti ke AuthGate() pada branch `feat/auth`.
-      home: const MainShell(),
+      home: AuthGate(),
     );
 
     if (providers.isEmpty) {
