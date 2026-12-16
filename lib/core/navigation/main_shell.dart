@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../features/auth/presentation/pages/profile_page.dart';
+import '../../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../../features/opname/presentation/pages/opname_page.dart';
 import '../../features/transaksi/presentation/pages/transaksi_hub_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/core_widgets.dart';
@@ -31,13 +32,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      _ModulePlaceholderPage(
-        title: 'Beranda',
-        moduleName: 'Dashboard / Beranda',
-        ownerLabel: 'Nawaf • branch feat/dashboard',
-        icon: Icons.dashboard_outlined,
-        showProfileAction: true,
-      ),
+      DashboardPage(onNavigateTab: _onTabSelected),
       _ModulePlaceholderPage(
         title: 'Stok Barang',
         moduleName: 'Stok Barang & Detail Kloter FEFO',
@@ -45,12 +40,7 @@ class _MainShellState extends State<MainShell> {
         icon: Icons.inventory_2_outlined,
       ),
       TransaksiHubScreen(),
-      _ModulePlaceholderPage(
-        title: 'Stock Opname',
-        moduleName: 'Stock Opname & Riwayat',
-        ownerLabel: 'Nawaf • branch feat/stock-opname',
-        icon: Icons.fact_check_outlined,
-      ),
+      OpnamePage(),
       _ModulePlaceholderPage(
         title: 'Kelola Barang',
         moduleName: 'Kelola Master Produk',
@@ -110,33 +100,17 @@ class _ModulePlaceholderPage extends StatelessWidget {
     required this.moduleName,
     required this.ownerLabel,
     required this.icon,
-    this.showProfileAction = false,
   });
 
   final String title;
   final String moduleName;
   final String ownerLabel;
   final IconData icon;
-  final bool showProfileAction;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          if (showProfileAction)
-            IconButton(
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => ProfilePage()),
-                );
-              },
-              tooltip: 'Profil Akun',
-              icon: Icon(Icons.account_circle_outlined),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: Text(title)),
       body: EmptyState(
         icon: icon,
         title: moduleName,
