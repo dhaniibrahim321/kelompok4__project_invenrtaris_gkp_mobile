@@ -1,5 +1,15 @@
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
+import '../../features/dashboard/data/datasources/dashboard_remote_datasource.dart';
+import '../../features/dashboard/data/repositories/dashboard_repository_impl.dart';
+import '../../features/dashboard/domain/usecases/get_dashboard_data.dart';
+import '../../features/dashboard/presentation/providers/dashboard_provider.dart';
+import '../../features/opname/data/datasources/opname_remote_datasource.dart';
+import '../../features/opname/data/repositories/opname_repository_impl.dart';
+import '../../features/opname/domain/usecases/get_kloter_opname_options.dart';
+import '../../features/opname/domain/usecases/get_riwayat_opname.dart';
+import '../../features/opname/domain/usecases/simpan_opname.dart';
+import '../../features/opname/presentation/providers/opname_provider.dart';
 import '../../features/scanner/data/datasources/sku_lookup_remote_datasource.dart';
 import '../../features/scanner/data/repositories/scanner_repository_impl.dart';
 import '../../features/scanner/domain/usecases/find_barang_by_sku.dart';
@@ -24,6 +34,27 @@ List<SingleChildWidget> buildAppProviders() {
           SkuLookupRemoteDataSourceImpl(SupabaseConfig.client),
         ),
       ),
+    ),
+    ChangeNotifierProvider<DashboardProvider>(
+      create: (_) => DashboardProvider(
+        getDashboardData: GetDashboardData(
+          DashboardRepositoryImpl(
+            DashboardRemoteDataSourceImpl(SupabaseConfig.client),
+          ),
+        ),
+      ),
+    ),
+    ChangeNotifierProvider<OpnameProvider>(
+      create: (_) {
+        final repo = OpnameRepositoryImpl(
+          OpnameRemoteDataSourceImpl(SupabaseConfig.client),
+        );
+        return OpnameProvider(
+          getRiwayatOpname: GetRiwayatOpname(repo),
+          getKloterOptions: GetKloterOpnameOptions(repo),
+          simpanOpname: SimpanOpname(repo),
+        );
+      },
     ),
   ];
 }

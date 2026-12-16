@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../../features/opname/presentation/pages/opname_page.dart';
 import '../../features/transaksi/presentation/pages/transaksi_hub_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/core_widgets.dart';
@@ -38,12 +40,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      const _ModulePlaceholderPage(
-        title: 'Beranda',
-        moduleName: 'Dashboard / Beranda',
-        ownerLabel: 'Nawaf • branch feat/dashboard',
-        icon: Icons.dashboard_outlined,
-      ),
+      DashboardPage(onNavigateTab: _onTabSelected),
       const _ModulePlaceholderPage(
         title: 'Stok Barang',
         moduleName: 'Stok Barang & Detail Kloter FEFO',
@@ -51,12 +48,7 @@ class _MainShellState extends State<MainShell> {
         icon: Icons.inventory_2_outlined,
       ),
       const TransaksiHubScreen(),
-      const _ModulePlaceholderPage(
-        title: 'Stock Opname',
-        moduleName: 'Stock Opname & Riwayat',
-        ownerLabel: 'Nawaf • branch feat/stock-opname',
-        icon: Icons.fact_check_outlined,
-      ),
+      const OpnamePage(),
       const _ModulePlaceholderPage(
         title: 'Kelola Barang',
         moduleName: 'Kelola Master Produk',
