@@ -8,6 +8,10 @@ import '../../features/auth/domain/usecases/sign_in.dart';
 import '../../features/auth/domain/usecases/sign_out.dart';
 import '../../features/auth/domain/usecases/watch_auth_state.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/scanner/data/datasources/sku_lookup_remote_datasource.dart';
+import '../../features/scanner/data/repositories/scanner_repository_impl.dart';
+import '../../features/scanner/domain/usecases/find_barang_by_sku.dart';
+import '../config/supabase_config.dart';
 
 List<SingleChildWidget> buildAppProviders() {
   final authDataSource = AuthRemoteDataSourceImpl();
@@ -21,6 +25,13 @@ List<SingleChildWidget> buildAppProviders() {
         getCurrentProfileUseCase: GetCurrentProfile(authRepository),
         watchAuthStateUseCase: WatchAuthState(authRepository),
       )..initialize(),
+    ),
+    Provider<FindBarangBySku>(
+      create: (_) => FindBarangBySku(
+        ScannerRepositoryImpl(
+          SkuLookupRemoteDataSourceImpl(SupabaseConfig.client),
+        ),
+      ),
     ),
   ];
 }
