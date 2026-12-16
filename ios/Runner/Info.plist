@@ -7,7 +7,11 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Sigkp Mobile</string>
+	<string>SIGKP Mobile</string>
+	<key>NSCameraUsageDescription</key>
+	<string>SIGKP Mobile memerlukan akses kamera untuk memindai barcode SKU dan mengambil foto produk.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SIGKP Mobile memerlukan akses galeri untuk memilih foto produk.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
