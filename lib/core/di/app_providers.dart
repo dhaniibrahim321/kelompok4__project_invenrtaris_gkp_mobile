@@ -21,6 +21,13 @@ import '../../features/opname/presentation/providers/opname_provider.dart';
 import '../../features/scanner/data/datasources/sku_lookup_remote_datasource.dart';
 import '../../features/scanner/data/repositories/scanner_repository_impl.dart';
 import '../../features/scanner/domain/usecases/find_barang_by_sku.dart';
+import '../../features/transaksi/barang_masuk/data/datasources/barang_masuk_remote_datasource.dart';
+import '../../features/transaksi/barang_masuk/data/repositories/barang_masuk_repository_impl.dart';
+import '../../features/transaksi/barang_masuk/domain/usecases/catat_barang_masuk.dart';
+import '../../features/transaksi/barang_masuk/domain/usecases/get_barang_options.dart';
+import '../../features/transaksi/barang_masuk/domain/usecases/get_kloter_by_barang.dart';
+import '../../features/transaksi/barang_masuk/domain/usecases/get_riwayat_barang_masuk.dart';
+import '../../features/transaksi/barang_masuk/presentation/providers/barang_masuk_provider.dart';
 import '../config/supabase_config.dart';
 
 List<SingleChildWidget> buildAppProviders() {
@@ -61,6 +68,20 @@ List<SingleChildWidget> buildAppProviders() {
           getRiwayatOpname: GetRiwayatOpname(repo),
           getKloterOptions: GetKloterOpnameOptions(repo),
           simpanOpname: SimpanOpname(repo),
+        );
+      },
+    ),
+    ChangeNotifierProvider<BarangMasukProvider>(
+      create: (context) {
+        final repo = BarangMasukRepositoryImpl(
+          BarangMasukRemoteDataSourceImpl(),
+        );
+        return BarangMasukProvider(
+          getBarangOptions: GetBarangOptions(repo),
+          getKloterByBarang: GetKloterByBarang(repo),
+          catatBarangMasuk: CatatBarangMasuk(repo),
+          getRiwayatBarangMasuk: GetRiwayatBarangMasuk(repo),
+          findBarangBySku: context.read<FindBarangBySku>(),
         );
       },
     ),
