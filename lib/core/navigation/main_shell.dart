@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../features/auth/presentation/pages/profile_page.dart';
+import '../../features/barang/presentation/pages/barang_list_page.dart';
+import '../../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../../features/opname/presentation/pages/opname_page.dart';
+import '../../features/riwayat/presentation/pages/riwayat_page.dart';
+import '../../features/stok/presentation/pages/stok_list_page.dart';
 import '../../features/transaksi/presentation/pages/transaksi_hub_screen.dart';
 import '../theme/app_theme.dart';
-import '../widgets/core_widgets.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key, this.initialIndex = 0});
@@ -17,10 +20,43 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   late int _currentIndex;
 
+  static const _navItems = <_NavItem>[
+    _NavItem(
+      label: 'Beranda',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+    ),
+    _NavItem(
+      label: 'Kelola Produk',
+      icon: Icons.inventory_outlined,
+      activeIcon: Icons.inventory_rounded,
+    ),
+    _NavItem(
+      label: 'Transaksi',
+      icon: Icons.swap_horiz_outlined,
+      activeIcon: Icons.swap_horiz_rounded,
+    ),
+    _NavItem(
+      label: 'Stok',
+      icon: Icons.inventory_2_outlined,
+      activeIcon: Icons.inventory_2_rounded,
+    ),
+    _NavItem(
+      label: 'Stok Opname',
+      icon: Icons.fact_check_outlined,
+      activeIcon: Icons.fact_check_rounded,
+    ),
+    _NavItem(
+      label: 'Riwayat',
+      icon: Icons.history_outlined,
+      activeIcon: Icons.history_rounded,
+    ),
+  ];
+
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, 4);
+    _currentIndex = widget.initialIndex.clamp(0, _navItems.length - 1);
   }
 
   void _onTabSelected(int index) {
@@ -31,116 +67,178 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      _ModulePlaceholderPage(
-        title: 'Beranda',
-        moduleName: 'Dashboard / Beranda',
-        ownerLabel: 'Nawaf • branch feat/dashboard',
-        icon: Icons.dashboard_outlined,
-        showProfileAction: true,
-      ),
-      _ModulePlaceholderPage(
-        title: 'Stok Barang',
-        moduleName: 'Stok Barang & Detail Kloter FEFO',
-        ownerLabel: 'Indra • branch feat/stok-barang',
-        icon: Icons.inventory_2_outlined,
-      ),
-      TransaksiHubScreen(),
-      _ModulePlaceholderPage(
-        title: 'Stock Opname',
-        moduleName: 'Stock Opname & Riwayat',
-        ownerLabel: 'Nawaf • branch feat/stock-opname',
-        icon: Icons.fact_check_outlined,
-      ),
-      _ModulePlaceholderPage(
-        title: 'Kelola Barang',
-        moduleName: 'Kelola Master Produk',
-        ownerLabel: 'Aiko • branch feat/kelola-barang',
-        icon: Icons.category_outlined,
-      ),
+      DashboardPage(onNavigateTab: _onTabSelected),
+      const BarangListPage(),
+      const TransaksiHubScreen(),
+      const StokListPage(),
+      const OpnamePage(),
+      const RiwayatPage(),
     ];
 
     return Scaffold(
+      extendBody: true,
       body: IndexedStack(
         index: _currentIndex,
         children: pages,
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: NavigationBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: _onTabSelected,
-          destinations: [
-            NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard_rounded),
-              label: 'Beranda',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.inventory_2_outlined),
-              selectedIcon: Icon(Icons.inventory_2_rounded),
-              label: 'Stok',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.swap_horiz_outlined),
-              selectedIcon: Icon(Icons.swap_horiz_rounded),
-              label: 'Transaksi',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.fact_check_outlined),
-              selectedIcon: Icon(Icons.fact_check_rounded),
-              label: 'Opname',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.category_outlined),
-              selectedIcon: Icon(Icons.category_rounded),
-              label: 'Barang',
-            ),
-          ],
-        ),
+      bottomNavigationBar: _AnimatedFloatingNavBar(
+        items: _navItems,
+        currentIndex: _currentIndex,
+        onTap: _onTabSelected,
       ),
     );
   }
 }
 
-class _ModulePlaceholderPage extends StatelessWidget {
-  const _ModulePlaceholderPage({
-    required this.title,
-    required this.moduleName,
-    required this.ownerLabel,
+class _NavItem {
+  const _NavItem({
+    required this.label,
     required this.icon,
-    this.showProfileAction = false,
+    required this.activeIcon,
   });
 
-  final String title;
-  final String moduleName;
-  final String ownerLabel;
+  final String label;
   final IconData icon;
-  final bool showProfileAction;
+  final IconData activeIcon;
+}
+
+class _AnimatedFloatingNavBar extends StatelessWidget {
+  const _AnimatedFloatingNavBar({
+    required this.items,
+    required this.currentIndex,
+    required this.onTap,
+  });
+
+  final List<_NavItem> items;
+  final int currentIndex;
+  final ValueChanged<int> onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          if (showProfileAction)
-            IconButton(
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => ProfilePage()),
-                );
-              },
-              tooltip: 'Profil Akun',
-              icon: Icon(Icons.account_circle_outlined),
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPadding > 0 ? bottomPadding : 12),
+      color: Colors.transparent,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final totalWidth = constraints.maxWidth;
+          final itemWidth = totalWidth / items.length;
+          const circleSize = 48.0;
+          final circleLeft =
+              (itemWidth * currentIndex) + (itemWidth - circleSize) / 2;
+
+          return SizedBox(
+            height: 82,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.bottomCenter,
+              children: [
+                // Background bar
+                Container(
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.14),
+                        blurRadius: 20,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Animated floating circle indicator
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  left: circleLeft,
+                  top: 0,
+                  child: Container(
+                    width: circleSize,
+                    height: circleSize,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.primary,
+                      border: Border.all(color: Colors.white, width: 4),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.32),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: Icon(
+                        items[currentIndex].activeIcon,
+                        key: ValueKey<int>(currentIndex),
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Interactive items & labels
+                SizedBox(
+                  height: 64,
+                  child: Row(
+                    children: List.generate(items.length, (index) {
+                      final item = items[index];
+                      final isSelected = index == currentIndex;
+
+                      return Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onTap(index),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              AnimatedOpacity(
+                                duration: const Duration(milliseconds: 180),
+                                opacity: isSelected ? 0.0 : 1.0,
+                                child: Icon(
+                                  item.icon,
+                                  size: 21,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 2),
+                                child: Text(
+                                  item.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : AppColors.textMuted,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+              ],
             ),
-        ],
-      ),
-      body: EmptyState(
-        icon: icon,
-        title: moduleName,
-        subtitle: 'Slot modul siap dikerjakan ($ownerLabel).',
+          );
+        },
       ),
     );
   }
