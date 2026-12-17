@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/opname/presentation/pages/opname_page.dart';
+import '../../features/stok/presentation/pages/stok_list_page.dart';
 import '../../features/transaksi/presentation/pages/transaksi_hub_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/core_widgets.dart';
@@ -33,12 +34,7 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final pages = <Widget>[
       DashboardPage(onNavigateTab: _onTabSelected),
-      _ModulePlaceholderPage(
-        title: 'Stok Barang',
-        moduleName: 'Stok Barang & Detail Kloter FEFO',
-        ownerLabel: 'Indra • branch feat/stok-barang',
-        icon: Icons.inventory_2_outlined,
-      ),
+      StokListPage(),
       TransaksiHubScreen(),
       OpnamePage(),
       _ModulePlaceholderPage(

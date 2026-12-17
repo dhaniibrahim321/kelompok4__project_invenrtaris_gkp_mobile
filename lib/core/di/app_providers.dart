@@ -18,9 +18,19 @@ import '../../features/opname/domain/usecases/get_kloter_opname_options.dart';
 import '../../features/opname/domain/usecases/get_riwayat_opname.dart';
 import '../../features/opname/domain/usecases/simpan_opname.dart';
 import '../../features/opname/presentation/providers/opname_provider.dart';
+import '../../features/riwayat/data/datasources/riwayat_remote_datasource.dart';
+import '../../features/riwayat/data/repositories/riwayat_repository_impl.dart';
+import '../../features/riwayat/domain/usecases/get_riwayat_aktivitas.dart';
+import '../../features/riwayat/presentation/providers/riwayat_provider.dart';
 import '../../features/scanner/data/datasources/sku_lookup_remote_datasource.dart';
 import '../../features/scanner/data/repositories/scanner_repository_impl.dart';
 import '../../features/scanner/domain/usecases/find_barang_by_sku.dart';
+import '../../features/stok/data/datasources/stok_remote_datasource.dart';
+import '../../features/stok/data/repositories/stok_repository_impl.dart';
+import '../../features/stok/domain/usecases/get_kloter_by_barang.dart'
+    as stok_uc;
+import '../../features/stok/domain/usecases/get_stok_produk_list.dart';
+import '../../features/stok/presentation/providers/stok_provider.dart';
 import '../../features/transaksi/barang_masuk/data/datasources/barang_masuk_remote_datasource.dart';
 import '../../features/transaksi/barang_masuk/data/repositories/barang_masuk_repository_impl.dart';
 import '../../features/transaksi/barang_masuk/domain/usecases/catat_barang_masuk.dart';
@@ -28,6 +38,13 @@ import '../../features/transaksi/barang_masuk/domain/usecases/get_barang_options
 import '../../features/transaksi/barang_masuk/domain/usecases/get_kloter_by_barang.dart';
 import '../../features/transaksi/barang_masuk/domain/usecases/get_riwayat_barang_masuk.dart';
 import '../../features/transaksi/barang_masuk/presentation/providers/barang_masuk_provider.dart';
+import '../../features/transaksi/pengurangan/data/datasources/pengurangan_remote_datasource.dart';
+import '../../features/transaksi/pengurangan/data/repositories/pengurangan_repository_impl.dart';
+import '../../features/transaksi/pengurangan/domain/usecases/get_pengurangan_barang_options.dart';
+import '../../features/transaksi/pengurangan/domain/usecases/get_pengurangan_kloter_by_barang.dart';
+import '../../features/transaksi/pengurangan/domain/usecases/get_riwayat_pengurangan.dart';
+import '../../features/transaksi/pengurangan/domain/usecases/kurangi_stok.dart';
+import '../../features/transaksi/pengurangan/presentation/providers/pengurangan_provider.dart';
 import '../config/supabase_config.dart';
 
 List<SingleChildWidget> buildAppProviders() {
@@ -84,6 +101,36 @@ List<SingleChildWidget> buildAppProviders() {
           findBarangBySku: context.read<FindBarangBySku>(),
         );
       },
+    ),
+    ChangeNotifierProvider<StokProvider>(
+      create: (_) {
+        final repo = StokRepositoryImpl(StokRemoteDataSourceImpl());
+        return StokProvider(
+          getStokProdukList: GetStokProdukList(repo),
+          getKloterByBarang: stok_uc.GetKloterByBarang(repo),
+        );
+      },
+    ),
+    ChangeNotifierProvider<PenguranganProvider>(
+      create: (context) {
+        final repo = PenguranganRepositoryImpl(
+          PenguranganRemoteDataSourceImpl(),
+        );
+        return PenguranganProvider(
+          getBarangOptions: GetPenguranganBarangOptions(repo),
+          getKloterByBarang: GetPenguranganKloterByBarang(repo),
+          kurangiStok: KurangiStok(repo),
+          getRiwayatPengurangan: GetRiwayatPengurangan(repo),
+          findBarangBySku: context.read<FindBarangBySku>(),
+        );
+      },
+    ),
+    ChangeNotifierProvider<RiwayatProvider>(
+      create: (_) => RiwayatProvider(
+        getRiwayatAktivitas: GetRiwayatAktivitas(
+          RiwayatRepositoryImpl(RiwayatRemoteDataSourceImpl()),
+        ),
+      ),
     ),
   ];
 }
