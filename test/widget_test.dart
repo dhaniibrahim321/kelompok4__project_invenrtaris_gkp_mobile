@@ -17,9 +17,22 @@ import 'package:sigkp_mobile/features/opname/domain/usecases/get_kloter_opname_o
 import 'package:sigkp_mobile/features/opname/domain/usecases/get_riwayat_opname.dart';
 import 'package:sigkp_mobile/features/opname/domain/usecases/simpan_opname.dart';
 import 'package:sigkp_mobile/features/opname/presentation/providers/opname_provider.dart';
+import 'package:sigkp_mobile/features/riwayat/domain/entities/riwayat_aktivitas.dart';
+import 'package:sigkp_mobile/features/riwayat/domain/repositories/riwayat_repository.dart';
+import 'package:sigkp_mobile/features/riwayat/domain/usecases/get_riwayat_aktivitas.dart';
+import 'package:sigkp_mobile/features/riwayat/presentation/pages/riwayat_page.dart';
+import 'package:sigkp_mobile/features/riwayat/presentation/providers/riwayat_provider.dart';
 import 'package:sigkp_mobile/features/scanner/domain/entities/scanned_product.dart';
 import 'package:sigkp_mobile/features/scanner/domain/repositories/scanner_repository.dart';
 import 'package:sigkp_mobile/features/scanner/domain/usecases/find_barang_by_sku.dart';
+import 'package:sigkp_mobile/features/stok/domain/entities/kloter_stok.dart';
+import 'package:sigkp_mobile/features/stok/domain/entities/stok_produk.dart';
+import 'package:sigkp_mobile/features/stok/domain/repositories/stok_repository.dart';
+import 'package:sigkp_mobile/features/stok/domain/usecases/get_kloter_by_barang.dart'
+    as stok_uc;
+import 'package:sigkp_mobile/features/stok/domain/usecases/get_stok_produk_list.dart';
+import 'package:sigkp_mobile/features/stok/presentation/pages/stok_list_page.dart';
+import 'package:sigkp_mobile/features/stok/presentation/providers/stok_provider.dart';
 import 'package:sigkp_mobile/features/transaksi/barang_masuk/domain/entities/barang_masuk_kloter.dart';
 import 'package:sigkp_mobile/features/transaksi/barang_masuk/domain/entities/barang_masuk_log.dart';
 import 'package:sigkp_mobile/features/transaksi/barang_masuk/domain/entities/barang_masuk_params.dart';
@@ -31,6 +44,17 @@ import 'package:sigkp_mobile/features/transaksi/barang_masuk/domain/usecases/get
 import 'package:sigkp_mobile/features/transaksi/barang_masuk/domain/usecases/get_riwayat_barang_masuk.dart';
 import 'package:sigkp_mobile/features/transaksi/barang_masuk/presentation/pages/barang_masuk_page.dart';
 import 'package:sigkp_mobile/features/transaksi/barang_masuk/presentation/providers/barang_masuk_provider.dart';
+import 'package:sigkp_mobile/features/transaksi/pengurangan/domain/entities/kurangi_stok_params.dart';
+import 'package:sigkp_mobile/features/transaksi/pengurangan/domain/entities/pengurangan_kloter.dart';
+import 'package:sigkp_mobile/features/transaksi/pengurangan/domain/entities/pengurangan_log.dart';
+import 'package:sigkp_mobile/features/transaksi/pengurangan/domain/entities/pengurangan_produk.dart';
+import 'package:sigkp_mobile/features/transaksi/pengurangan/domain/repositories/pengurangan_repository.dart';
+import 'package:sigkp_mobile/features/transaksi/pengurangan/domain/usecases/get_pengurangan_barang_options.dart';
+import 'package:sigkp_mobile/features/transaksi/pengurangan/domain/usecases/get_pengurangan_kloter_by_barang.dart';
+import 'package:sigkp_mobile/features/transaksi/pengurangan/domain/usecases/get_riwayat_pengurangan.dart';
+import 'package:sigkp_mobile/features/transaksi/pengurangan/domain/usecases/kurangi_stok.dart';
+import 'package:sigkp_mobile/features/transaksi/pengurangan/presentation/pages/pengurangan_page.dart';
+import 'package:sigkp_mobile/features/transaksi/pengurangan/presentation/providers/pengurangan_provider.dart';
 import 'package:sigkp_mobile/main.dart';
 
 class _FakeDashboardRepository implements DashboardRepository {
@@ -93,6 +117,54 @@ class _FakeBarangMasukRepository implements BarangMasukRepository {
       [];
 }
 
+class _FakeStokRepository implements StokRepository {
+  @override
+  Future<List<KloterStok>> getKloterByBarang(int idBarang) async => [];
+
+  @override
+  Future<List<StokProduk>> getStokProdukList({
+    String? query,
+    String? statusStok,
+  }) async => [];
+}
+
+class _FakePenguranganRepository implements PenguranganRepository {
+  @override
+  Future<List<PenguranganProduk>> getBarangOptions({String? query}) async => [];
+
+  @override
+  Future<List<PenguranganKloter>> getKloterByBarang(int idBarang) async => [];
+
+  @override
+  Future<List<PenguranganLog>> getRiwayatPengurangan({
+    String? alasan,
+    int limit = 50,
+  }) async => [];
+
+  @override
+  Future<KurangiStokResult> kurangiStok(KurangiStokParams params) async {
+    return KurangiStokResult(
+      idLog: 1,
+      idKloter: params.idKloter,
+      alasan: params.alasan,
+      lokasi: params.lokasi,
+      stokGudang: 0,
+      stokDisplay: 0,
+    );
+  }
+}
+
+class _FakeRiwayatRepository implements RiwayatRepository {
+  @override
+  Future<List<RiwayatAktivitas>> getRiwayatAktivitas({
+    String? jenis,
+    String? query,
+    DateTime? startDate,
+    DateTime? endDate,
+    int limit = 100,
+  }) async => [];
+}
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('id_ID');
@@ -115,12 +187,19 @@ void main() {
     WidgetTester tester,
   ) async {
     final opnameRepo = _FakeOpnameRepository();
+    final stokRepo = _FakeStokRepository();
     await tester.pumpWidget(
       MultiProvider(
         providers: [
           ChangeNotifierProvider<DashboardProvider>(
             create: (_) => DashboardProvider(
               getDashboardData: GetDashboardData(_FakeDashboardRepository()),
+            ),
+          ),
+          ChangeNotifierProvider<StokProvider>(
+            create: (_) => StokProvider(
+              getStokProdukList: GetStokProdukList(stokRepo),
+              getKloterByBarang: stok_uc.GetKloterByBarang(stokRepo),
             ),
           ),
           ChangeNotifierProvider<OpnameProvider>(
@@ -174,5 +253,82 @@ void main() {
     expect(find.text('Kloter Baru'), findsOneWidget);
     expect(find.text('Kloter Existing'), findsOneWidget);
     expect(find.text('Simpan Barang Masuk'), findsOneWidget);
+  });
+
+  testWidgets('StokListPage menampilkan ringkasan dan filter status stok', (
+    WidgetTester tester,
+  ) async {
+    final repo = _FakeStokRepository();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<StokProvider>(
+        create: (_) => StokProvider(
+          getStokProdukList: GetStokProdukList(repo),
+          getKloterByBarang: stok_uc.GetKloterByBarang(repo),
+        ),
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: StokListPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Stok Barang'), findsOneWidget);
+    expect(find.text('Produk Aktif'), findsOneWidget);
+    expect(find.text('Semua (0)'), findsOneWidget);
+    expect(find.text('Menipis (0)'), findsOneWidget);
+  });
+
+  testWidgets('PenguranganPage menampilkan form terjual/return dan riwayat', (
+    WidgetTester tester,
+  ) async {
+    final repo = _FakePenguranganRepository();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<PenguranganProvider>(
+        create: (_) => PenguranganProvider(
+          getBarangOptions: GetPenguranganBarangOptions(repo),
+          getKloterByBarang: GetPenguranganKloterByBarang(repo),
+          kurangiStok: KurangiStok(repo),
+          getRiwayatPengurangan: GetRiwayatPengurangan(repo),
+          findBarangBySku: FindBarangBySku(_FakeScannerRepository()),
+        ),
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: PenguranganPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pengurangan Stok'), findsOneWidget);
+    expect(find.text('Catat Pengurangan'), findsOneWidget);
+    expect(find.text('Terjual'), findsOneWidget);
+    expect(find.text('Return'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).first, Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(find.text('Simpan Pengurangan Stok'), findsOneWidget);
+  });
+
+  testWidgets('RiwayatPage menampilkan filter jenis dan rentang tanggal', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider<RiwayatProvider>(
+        create: (_) => RiwayatProvider(
+          getRiwayatAktivitas: GetRiwayatAktivitas(_FakeRiwayatRepository()),
+        ),
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: RiwayatPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Riwayat Aktivitas'), findsOneWidget);
+    expect(find.text('Semua'), findsOneWidget);
+    expect(find.text('Barang Masuk'), findsOneWidget);
+    expect(find.text('Filter Rentang Tanggal'), findsOneWidget);
   });
 }
