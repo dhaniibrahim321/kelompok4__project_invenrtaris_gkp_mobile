@@ -4,9 +4,12 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/core_widgets.dart';
 import '../../../auth/presentation/pages/profile_page.dart';
+import '../../../riwayat/presentation/pages/riwayat_page.dart';
 import '../../../scanner/domain/usecases/find_barang_by_sku.dart';
 import '../../../scanner/presentation/pages/barcode_scanner_page.dart';
 import '../../../transaksi/barang_masuk/presentation/pages/barang_masuk_page.dart';
+import '../../../transaksi/pengurangan/presentation/pages/pengurangan_page.dart';
+import '../../../transaksi/pergerakan/presentation/pages/pergerakan_page.dart';
 import '../../domain/entities/aktivitas_item.dart';
 import '../../domain/entities/peringatan_ed.dart';
 import '../../domain/entities/peringatan_stok.dart';
@@ -35,12 +38,6 @@ class _DashboardPageState extends State<DashboardPage> {
       if (!mounted) return;
       context.read<DashboardProvider>().loadDashboard();
     });
-  }
-
-  void _showPendingNotice(String title, String branch) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$title akan dihubungkan melalui branch $branch.')),
-    );
   }
 
   Future<void> _handleScanCariProduk() async {
@@ -168,8 +165,16 @@ class _DashboardPageState extends State<DashboardPage> {
                       MaterialPageRoute(builder: (_) => BarangMasukPage()),
                     );
                   },
-                  onPindahDisplay: () => widget.onNavigateTab?.call(2),
-                  onKurangiStok: () => widget.onNavigateTab?.call(2),
+                  onPindahDisplay: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => PergerakanPage()),
+                    );
+                  },
+                  onKurangiStok: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => PenguranganPage()),
+                    );
+                  },
                   onStockOpname: () => widget.onNavigateTab?.call(3),
                 ),
                 const SizedBox(height: 22),
@@ -220,8 +225,11 @@ class _DashboardPageState extends State<DashboardPage> {
                 _SectionHeader(
                   title: 'Aktivitas Terbaru',
                   trailing: TextButton(
-                    onPressed: () =>
-                        _showPendingNotice('Riwayat Aktivitas Gabungan', 'feat/riwayat'),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => RiwayatPage()),
+                      );
+                    },
                     child: const Text('Lihat Semua'),
                   ),
                 ),

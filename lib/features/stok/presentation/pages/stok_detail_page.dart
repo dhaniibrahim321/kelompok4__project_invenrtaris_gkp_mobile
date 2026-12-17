@@ -6,6 +6,8 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/core_widgets.dart';
 import '../../../transaksi/pengurangan/domain/entities/pengurangan_produk.dart';
 import '../../../transaksi/pengurangan/presentation/pages/pengurangan_page.dart';
+import '../../../transaksi/pergerakan/domain/entities/pergerakan_produk.dart';
+import '../../../transaksi/pergerakan/presentation/pages/pergerakan_page.dart';
 import '../../domain/entities/kloter_stok.dart';
 import '../../domain/entities/stok_produk.dart';
 import '../providers/stok_provider.dart';
@@ -38,12 +40,24 @@ class _StokDetailPageState extends State<StokDetailPage> {
     ]);
   }
 
-  void _showPendingNotice(String title, String branch) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$title akan dihubungkan melalui branch $branch.'),
+  Future<void> _openPergerakan(StokProduk produk, {int? kloterId}) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PergerakanPage(
+          initialProduk: PergerakanProduk(
+            id: produk.idBarang,
+            sku: produk.sku,
+            namaBarang: produk.namaBarang,
+            brand: produk.brand,
+            varian: produk.varian,
+            satuan: produk.satuan,
+          ),
+          initialKloterId: kloterId,
+        ),
       ),
     );
+    if (!mounted) return;
+    await _refresh();
   }
 
   Future<void> _openPengurangan(StokProduk produk, {int? kloterId}) async {
@@ -182,10 +196,7 @@ class _StokDetailPageState extends State<StokDetailPage> {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () => _showPendingNotice(
-                              'Pindah ke Display',
-                              'feat/pergerakan-barang',
-                            ),
+                            onPressed: () => _openPergerakan(produk),
                             icon: Icon(Icons.move_down_rounded, size: 18),
                             label: Text('Pindah Display'),
                           ),
@@ -259,10 +270,8 @@ class _StokDetailPageState extends State<StokDetailPage> {
                     kloter: kloter,
                     satuan: produk.satuan,
                     isFefoPriority: kloter.id == fefoPriorityId,
-                    onPindahDisplay: () => _showPendingNotice(
-                      'Pindah ke Display',
-                      'feat/pergerakan-barang',
-                    ),
+                    onPindahDisplay: () =>
+                        _openPergerakan(produk, kloterId: kloter.id),
                     onKurangiStok: () =>
                         _openPengurangan(produk, kloterId: kloter.id),
                   ),
