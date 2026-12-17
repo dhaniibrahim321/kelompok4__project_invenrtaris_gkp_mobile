@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../features/barang/presentation/pages/barang_list_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/opname/presentation/pages/opname_page.dart';
 import '../../features/stok/presentation/pages/stok_list_page.dart';
 import '../../features/transaksi/presentation/pages/transaksi_hub_screen.dart';
 import '../theme/app_theme.dart';
-import '../widgets/core_widgets.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key, this.initialIndex = 0});
@@ -37,12 +37,7 @@ class _MainShellState extends State<MainShell> {
       StokListPage(),
       TransaksiHubScreen(),
       OpnamePage(),
-      _ModulePlaceholderPage(
-        title: 'Kelola Barang',
-        moduleName: 'Kelola Master Produk',
-        ownerLabel: 'Aiko • branch feat/kelola-barang',
-        icon: Icons.category_outlined,
-      ),
+      BarangListPage(),
     ];
 
     return Scaffold(
@@ -85,32 +80,6 @@ class _MainShellState extends State<MainShell> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ModulePlaceholderPage extends StatelessWidget {
-  const _ModulePlaceholderPage({
-    required this.title,
-    required this.moduleName,
-    required this.ownerLabel,
-    required this.icon,
-  });
-
-  final String title;
-  final String moduleName;
-  final String ownerLabel;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: EmptyState(
-        icon: icon,
-        title: moduleName,
-        subtitle: 'Slot modul siap dikerjakan ($ownerLabel).',
       ),
     );
   }
