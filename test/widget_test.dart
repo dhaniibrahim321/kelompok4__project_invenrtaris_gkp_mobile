@@ -18,7 +18,7 @@ void main() {
     expect(find.text('Masuk'), findsOneWidget);
   });
 
-  testWidgets('MainShell menampilkan 5 tab navigasi utama', (
+  testWidgets('MainShell menampilkan 6 tab navigasi utama', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -28,11 +28,11 @@ void main() {
       ),
     );
 
-    expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text('Beranda'), findsWidgets);
-    expect(find.text('Stok'), findsOneWidget);
+    expect(find.text('Kelola Produk'), findsOneWidget);
     expect(find.text('Transaksi'), findsOneWidget);
-    expect(find.text('Opname'), findsOneWidget);
-    expect(find.text('Barang'), findsOneWidget);
+    expect(find.text('Stok'), findsOneWidget);
+    expect(find.text('Stok Opname'), findsOneWidget);
+    expect(find.text('Riwayat'), findsWidgets);
   });
 }
