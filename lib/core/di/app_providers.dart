@@ -8,6 +8,15 @@ import '../../features/auth/domain/usecases/sign_in.dart';
 import '../../features/auth/domain/usecases/sign_out.dart';
 import '../../features/auth/domain/usecases/watch_auth_state.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/barang/data/datasources/barang_remote_datasource.dart';
+import '../../features/barang/data/repositories/barang_repository_impl.dart';
+import '../../features/barang/domain/usecases/check_sku_exists.dart';
+import '../../features/barang/domain/usecases/create_barang.dart';
+import '../../features/barang/domain/usecases/get_barang_list.dart';
+import '../../features/barang/domain/usecases/soft_delete_barang.dart';
+import '../../features/barang/domain/usecases/update_barang.dart';
+import '../../features/barang/domain/usecases/upload_foto_produk.dart';
+import '../../features/barang/presentation/providers/barang_provider.dart';
 import '../../features/dashboard/data/datasources/dashboard_remote_datasource.dart';
 import '../../features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import '../../features/dashboard/domain/usecases/get_dashboard_data.dart';
@@ -45,6 +54,13 @@ import '../../features/transaksi/pengurangan/domain/usecases/get_pengurangan_klo
 import '../../features/transaksi/pengurangan/domain/usecases/get_riwayat_pengurangan.dart';
 import '../../features/transaksi/pengurangan/domain/usecases/kurangi_stok.dart';
 import '../../features/transaksi/pengurangan/presentation/providers/pengurangan_provider.dart';
+import '../../features/transaksi/pergerakan/data/datasources/pergerakan_remote_datasource.dart';
+import '../../features/transaksi/pergerakan/data/repositories/pergerakan_repository_impl.dart';
+import '../../features/transaksi/pergerakan/domain/usecases/get_kloter_gudang_fefo.dart';
+import '../../features/transaksi/pergerakan/domain/usecases/get_pergerakan_barang_options.dart';
+import '../../features/transaksi/pergerakan/domain/usecases/get_riwayat_pergerakan.dart';
+import '../../features/transaksi/pergerakan/domain/usecases/pindah_gudang_ke_display.dart';
+import '../../features/transaksi/pergerakan/presentation/providers/pergerakan_provider.dart';
 import '../config/supabase_config.dart';
 
 List<SingleChildWidget> buildAppProviders() {
@@ -131,6 +147,33 @@ List<SingleChildWidget> buildAppProviders() {
           RiwayatRepositoryImpl(RiwayatRemoteDataSourceImpl()),
         ),
       ),
+    ),
+    ChangeNotifierProvider<BarangProvider>(
+      create: (_) {
+        final repo = BarangRepositoryImpl(BarangRemoteDataSourceImpl());
+        return BarangProvider(
+          getBarangList: GetBarangList(repo),
+          createBarang: CreateBarang(repo),
+          updateBarang: UpdateBarang(repo),
+          softDeleteBarang: SoftDeleteBarang(repo),
+          checkSkuExists: CheckSkuExists(repo),
+          uploadFotoProduk: UploadFotoProduk(repo),
+        );
+      },
+    ),
+    ChangeNotifierProvider<PergerakanProvider>(
+      create: (context) {
+        final repo = PergerakanRepositoryImpl(
+          PergerakanRemoteDataSourceImpl(),
+        );
+        return PergerakanProvider(
+          getBarangOptions: GetPergerakanBarangOptions(repo),
+          getKloterGudangFefo: GetKloterGudangFefo(repo),
+          pindahGudangKeDisplay: PindahGudangKeDisplay(repo),
+          getRiwayatPergerakan: GetRiwayatPergerakan(repo),
+          findBarangBySku: context.read<FindBarangBySku>(),
+        );
+      },
     ),
   ];
 }

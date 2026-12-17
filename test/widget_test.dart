@@ -1,9 +1,29 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:sigkp_mobile/core/navigation/main_shell.dart';
 import 'package:sigkp_mobile/core/theme/app_theme.dart';
+import 'package:sigkp_mobile/features/auth/domain/entities/user_profile.dart';
+import 'package:sigkp_mobile/features/auth/domain/repositories/auth_repository.dart';
+import 'package:sigkp_mobile/features/auth/domain/usecases/get_current_profile.dart';
+import 'package:sigkp_mobile/features/auth/domain/usecases/sign_in.dart';
+import 'package:sigkp_mobile/features/auth/domain/usecases/sign_out.dart';
+import 'package:sigkp_mobile/features/auth/domain/usecases/watch_auth_state.dart';
+import 'package:sigkp_mobile/features/auth/presentation/providers/auth_provider.dart';
+import 'package:sigkp_mobile/features/barang/domain/entities/barang.dart';
+import 'package:sigkp_mobile/features/barang/domain/entities/barang_params.dart';
+import 'package:sigkp_mobile/features/barang/domain/repositories/barang_repository.dart';
+import 'package:sigkp_mobile/features/barang/domain/usecases/check_sku_exists.dart';
+import 'package:sigkp_mobile/features/barang/domain/usecases/create_barang.dart';
+import 'package:sigkp_mobile/features/barang/domain/usecases/get_barang_list.dart';
+import 'package:sigkp_mobile/features/barang/domain/usecases/soft_delete_barang.dart';
+import 'package:sigkp_mobile/features/barang/domain/usecases/update_barang.dart';
+import 'package:sigkp_mobile/features/barang/domain/usecases/upload_foto_produk.dart';
+import 'package:sigkp_mobile/features/barang/presentation/pages/barang_list_page.dart';
+import 'package:sigkp_mobile/features/barang/presentation/providers/barang_provider.dart';
 import 'package:sigkp_mobile/features/dashboard/domain/entities/dashboard_data.dart';
 import 'package:sigkp_mobile/features/dashboard/domain/entities/dashboard_summary.dart';
 import 'package:sigkp_mobile/features/dashboard/domain/repositories/dashboard_repository.dart';
@@ -55,6 +75,17 @@ import 'package:sigkp_mobile/features/transaksi/pengurangan/domain/usecases/get_
 import 'package:sigkp_mobile/features/transaksi/pengurangan/domain/usecases/kurangi_stok.dart';
 import 'package:sigkp_mobile/features/transaksi/pengurangan/presentation/pages/pengurangan_page.dart';
 import 'package:sigkp_mobile/features/transaksi/pengurangan/presentation/providers/pengurangan_provider.dart';
+import 'package:sigkp_mobile/features/transaksi/pergerakan/domain/entities/kloter_gudang.dart';
+import 'package:sigkp_mobile/features/transaksi/pergerakan/domain/entities/pergerakan_log.dart';
+import 'package:sigkp_mobile/features/transaksi/pergerakan/domain/entities/pergerakan_produk.dart';
+import 'package:sigkp_mobile/features/transaksi/pergerakan/domain/entities/pindah_stok_params.dart';
+import 'package:sigkp_mobile/features/transaksi/pergerakan/domain/repositories/pergerakan_repository.dart';
+import 'package:sigkp_mobile/features/transaksi/pergerakan/domain/usecases/get_kloter_gudang_fefo.dart';
+import 'package:sigkp_mobile/features/transaksi/pergerakan/domain/usecases/get_pergerakan_barang_options.dart';
+import 'package:sigkp_mobile/features/transaksi/pergerakan/domain/usecases/get_riwayat_pergerakan.dart';
+import 'package:sigkp_mobile/features/transaksi/pergerakan/domain/usecases/pindah_gudang_ke_display.dart';
+import 'package:sigkp_mobile/features/transaksi/pergerakan/presentation/pages/pergerakan_page.dart';
+import 'package:sigkp_mobile/features/transaksi/pergerakan/presentation/providers/pergerakan_provider.dart';
 import 'package:sigkp_mobile/main.dart';
 
 class _FakeDashboardRepository implements DashboardRepository {
@@ -165,6 +196,98 @@ class _FakeRiwayatRepository implements RiwayatRepository {
   }) async => [];
 }
 
+class _FakeAuthRepository implements AuthRepository {
+  @override
+  Future<UserProfile?> getCurrentProfile() async => UserProfile(
+    id: 'u-1',
+    username: 'admin',
+    nama: 'Admin Gudang',
+    role: 'admin',
+    createdAt: DateTime(2026),
+  );
+
+  @override
+  Future<UserProfile> signIn({
+    required String username,
+    required String password,
+  }) async => (await getCurrentProfile())!;
+
+  @override
+  Future<void> signOut() async {}
+
+  @override
+  Stream<bool> watchAuthState() => Stream.value(true);
+}
+
+class _FakeBarangRepository implements BarangRepository {
+  @override
+  Future<Barang> createBarang(CreateBarangParams params) async => Barang(
+    id: 1,
+    sku: params.sku,
+    namaBarang: params.namaBarang,
+    brand: params.brand,
+    varian: params.varian,
+    kategori: params.kategori,
+    satuan: params.satuan,
+    stokMinimum: params.stokMinimum,
+    fotoUrl: params.fotoUrl,
+    isDeleted: false,
+    createdAt: DateTime(2026),
+  );
+
+  @override
+  Future<List<Barang>> getBarangList({String? query}) async => [];
+
+  @override
+  Future<bool> isSkuExists(String sku, {int? excludeId}) async => false;
+
+  @override
+  Future<void> softDeleteBarang(int id) async {}
+
+  @override
+  Future<Barang> updateBarang(UpdateBarangParams params) async => Barang(
+    id: params.id,
+    sku: params.sku,
+    namaBarang: params.namaBarang,
+    brand: params.brand,
+    varian: params.varian,
+    kategori: params.kategori,
+    satuan: params.satuan,
+    stokMinimum: params.stokMinimum,
+    fotoUrl: params.fotoUrl,
+    isDeleted: false,
+    createdAt: DateTime(2026),
+  );
+
+  @override
+  Future<String> uploadFotoProduk({
+    required Uint8List bytes,
+    required String fileName,
+  }) async => 'https://example.com/$fileName';
+}
+
+class _FakePergerakanRepository implements PergerakanRepository {
+  @override
+  Future<List<PergerakanProduk>> getBarangOptions({String? query}) async => [];
+
+  @override
+  Future<List<KloterGudang>> getKloterGudangFefo(int idBarang) async => [];
+
+  @override
+  Future<List<PergerakanLog>> getRiwayatPergerakan({int limit = 50}) async =>
+      [];
+
+  @override
+  Future<PindahStokResult> pindahGudangKeDisplay(
+    PindahStokParams params,
+  ) async => PindahStokResult(
+    idLog: 1,
+    idKloter: params.idKloter,
+    stokGudang: 0,
+    stokDisplay: params.jumlahPindah,
+  );
+}
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('id_ID');
@@ -188,9 +311,19 @@ void main() {
   ) async {
     final opnameRepo = _FakeOpnameRepository();
     final stokRepo = _FakeStokRepository();
+    final authRepo = _FakeAuthRepository();
+    final barangRepo = _FakeBarangRepository();
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          ChangeNotifierProvider<AuthProvider>(
+            create: (_) => AuthProvider(
+              signInUseCase: SignIn(authRepo),
+              signOutUseCase: SignOut(authRepo),
+              getCurrentProfileUseCase: GetCurrentProfile(authRepo),
+              watchAuthStateUseCase: WatchAuthState(authRepo),
+            )..initialize(),
+          ),
           ChangeNotifierProvider<DashboardProvider>(
             create: (_) => DashboardProvider(
               getDashboardData: GetDashboardData(_FakeDashboardRepository()),
@@ -207,6 +340,16 @@ void main() {
               getRiwayatOpname: GetRiwayatOpname(opnameRepo),
               getKloterOptions: GetKloterOpnameOptions(opnameRepo),
               simpanOpname: SimpanOpname(opnameRepo),
+            ),
+          ),
+          ChangeNotifierProvider<BarangProvider>(
+            create: (_) => BarangProvider(
+              getBarangList: GetBarangList(barangRepo),
+              createBarang: CreateBarang(barangRepo),
+              updateBarang: UpdateBarang(barangRepo),
+              softDeleteBarang: SoftDeleteBarang(barangRepo),
+              checkSkuExists: CheckSkuExists(barangRepo),
+              uploadFotoProduk: UploadFotoProduk(barangRepo),
             ),
           ),
         ],
@@ -330,5 +473,75 @@ void main() {
     expect(find.text('Semua'), findsOneWidget);
     expect(find.text('Barang Masuk'), findsOneWidget);
     expect(find.text('Filter Rentang Tanggal'), findsOneWidget);
+  });
+
+  testWidgets('BarangListPage menampilkan katalog master barang dan tombol tambah', (
+    WidgetTester tester,
+  ) async {
+    final authRepo = _FakeAuthRepository();
+    final barangRepo = _FakeBarangRepository();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AuthProvider>(
+            create: (_) => AuthProvider(
+              signInUseCase: SignIn(authRepo),
+              signOutUseCase: SignOut(authRepo),
+              getCurrentProfileUseCase: GetCurrentProfile(authRepo),
+              watchAuthStateUseCase: WatchAuthState(authRepo),
+            )..initialize(),
+          ),
+          ChangeNotifierProvider<BarangProvider>(
+            create: (_) => BarangProvider(
+              getBarangList: GetBarangList(barangRepo),
+              createBarang: CreateBarang(barangRepo),
+              updateBarang: UpdateBarang(barangRepo),
+              softDeleteBarang: SoftDeleteBarang(barangRepo),
+              checkSkuExists: CheckSkuExists(barangRepo),
+              uploadFotoProduk: UploadFotoProduk(barangRepo),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: BarangListPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kelola Barang'), findsOneWidget);
+    expect(find.text('Tambah Barang'), findsOneWidget);
+    expect(find.text('0 SKU'), findsOneWidget);
+  });
+
+  testWidgets('PergerakanPage menampilkan form pindah display FEFO dan riwayat', (
+    WidgetTester tester,
+  ) async {
+    final repo = _FakePergerakanRepository();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<PergerakanProvider>(
+        create: (_) => PergerakanProvider(
+          getBarangOptions: GetPergerakanBarangOptions(repo),
+          getKloterGudangFefo: GetKloterGudangFefo(repo),
+          pindahGudangKeDisplay: PindahGudangKeDisplay(repo),
+          getRiwayatPergerakan: GetRiwayatPergerakan(repo),
+          findBarangBySku: FindBarangBySku(_FakeScannerRepository()),
+        ),
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: PergerakanPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pindah Gudang ke Display'), findsOneWidget);
+    expect(find.text('Pindah Display'), findsOneWidget);
+    expect(find.text('Riwayat'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).first, Offset(0, -450));
+    await tester.pumpAndSettle();
+    expect(find.text('Pindahkan ke Display'), findsOneWidget);
   });
 }
