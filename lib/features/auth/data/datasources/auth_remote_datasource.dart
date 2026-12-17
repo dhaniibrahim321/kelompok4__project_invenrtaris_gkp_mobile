@@ -20,7 +20,7 @@ abstract interface class AuthRemoteDataSource {
 final class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   AuthRemoteDataSourceImpl([this._client]);
 
-  static const String internalEmailDomain = 'sigkp.local';
+  static const String internalEmailDomain = 'sigkp.com';
 
   final sb.SupabaseClient? _client;
 

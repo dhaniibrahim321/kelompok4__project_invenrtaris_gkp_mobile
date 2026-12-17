@@ -1,24 +1,3 @@
--- ============================================================================
--- SIGKP Mobile & Web — Skema Database PostgreSQL (Supabase)
--- ============================================================================
--- Urutan eksekusi di Supabase SQL Editor:
---   1. supabase/schema.sql        (file ini)
---   2. supabase/views_and_rpc.sql
---   3. supabase/seed.sql          (opsional, untuk data contoh testing)
---
--- Catatan desain:
---   - 7 tabel inti: profiles, barang, kloter_stok, log_barang_masuk,
---     log_pergerakan, log_pengurangan, stok_opname.
---   - Seluruh kuantitas dijaga dengan CHECK (>= 0) / CHECK (> 0).
---   - Soft delete pada barang & kloter_stok (is_deleted = true) agar riwayat
---     transaksi tetap utuh (ON DELETE RESTRICT).
---   - Mutasi kloter_stok & tabel log hanya diizinkan melalui fungsi RPC atomik
---     di views_and_rpc.sql (RLS memblokir UPDATE/INSERT langsung dari client).
--- ============================================================================
-
--- ----------------------------------------------------------------------------
--- 1. Tabel profiles (terhubung ke auth.users)
--- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.profiles (
   id         uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   username   text NOT NULL,
@@ -30,9 +9,6 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   CONSTRAINT chk_profiles_username_format CHECK (username = lower(btrim(username)) AND length(btrim(username)) >= 3)
 );
 
--- ----------------------------------------------------------------------------
--- 2. Helper Role (dipakai oleh trigger & RLS policies)
--- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS boolean
 LANGUAGE sql
@@ -48,9 +24,6 @@ AS $$
   );
 $$;
 
--- Trigger otomatis membuat baris profiles saat user baru dibuat di auth.users.
--- Role selalu default 'staf' demi mencegah privilege escalation saat registrasi;
--- promosi ke 'admin' dilakukan lewat SQL Editor / Admin backend.
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -88,7 +61,6 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- Cegah non-admin mengubah kolom role pada profiles sendiri
 CREATE OR REPLACE FUNCTION public.prevent_non_admin_role_change()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -109,9 +81,6 @@ CREATE TRIGGER trg_profiles_guard_role
   BEFORE UPDATE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.prevent_non_admin_role_change();
 
--- ----------------------------------------------------------------------------
--- 3. Tabel barang (Master Produk — selaras Mobile PPB & Web PPWB)
--- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.barang (
   id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   sku          text NOT NULL,
@@ -142,9 +111,6 @@ CREATE INDEX IF NOT EXISTS idx_barang_active_kategori
   ON public.barang (kategori)
   WHERE is_deleted = false;
 
--- ----------------------------------------------------------------------------
--- 4. Tabel kloter_stok (Batch & Kedaluwarsa FEFO)
--- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.kloter_stok (
   id                  bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id_barang           bigint NOT NULL REFERENCES public.barang(id) ON DELETE RESTRICT,
@@ -168,9 +134,6 @@ CREATE INDEX IF NOT EXISTS idx_kloter_ed
   ON public.kloter_stok (tanggal_kedaluwarsa ASC)
   WHERE is_deleted = false;
 
--- ----------------------------------------------------------------------------
--- 5. Tabel log_barang_masuk (Append-only)
--- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.log_barang_masuk (
   id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id_kloter     bigint NOT NULL REFERENCES public.kloter_stok(id) ON DELETE RESTRICT,
@@ -186,9 +149,6 @@ CREATE INDEX IF NOT EXISTS idx_log_masuk_kloter  ON public.log_barang_masuk (id_
 CREATE INDEX IF NOT EXISTS idx_log_masuk_tanggal ON public.log_barang_masuk (tanggal_masuk DESC, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_log_masuk_user    ON public.log_barang_masuk (user_id);
 
--- ----------------------------------------------------------------------------
--- 6. Tabel log_pergerakan (Gudang -> Display, Append-only)
--- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.log_pergerakan (
   id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id_kloter      bigint NOT NULL REFERENCES public.kloter_stok(id) ON DELETE RESTRICT,
@@ -204,9 +164,6 @@ CREATE INDEX IF NOT EXISTS idx_log_pergerakan_kloter  ON public.log_pergerakan (
 CREATE INDEX IF NOT EXISTS idx_log_pergerakan_tanggal ON public.log_pergerakan (tanggal_pindah DESC, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_log_pergerakan_user    ON public.log_pergerakan (user_id);
 
--- ----------------------------------------------------------------------------
--- 7. Tabel log_pengurangan (Gabungan Terjual / Return, Append-only)
--- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.log_pengurangan (
   id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id_kloter  bigint NOT NULL REFERENCES public.kloter_stok(id) ON DELETE RESTRICT,
@@ -224,9 +181,6 @@ CREATE INDEX IF NOT EXISTS idx_log_pengurangan_alasan  ON public.log_pengurangan
 CREATE INDEX IF NOT EXISTS idx_log_pengurangan_tanggal ON public.log_pengurangan (tanggal DESC, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_log_pengurangan_user    ON public.log_pengurangan (user_id);
 
--- ----------------------------------------------------------------------------
--- 8. Tabel stok_opname (Rekonsiliasi Fisik vs Sistem, Append-only)
--- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.stok_opname (
   id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id_kloter      bigint NOT NULL REFERENCES public.kloter_stok(id) ON DELETE RESTRICT,
@@ -246,9 +200,6 @@ CREATE INDEX IF NOT EXISTS idx_opname_status  ON public.stok_opname (status);
 CREATE INDEX IF NOT EXISTS idx_opname_tanggal ON public.stok_opname (tanggal_opname DESC, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_opname_user    ON public.stok_opname (user_id);
 
--- ----------------------------------------------------------------------------
--- 9. Trigger updated_at otomatis untuk barang & kloter_stok
--- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.set_updated_at()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -269,9 +220,6 @@ CREATE TRIGGER trg_kloter_updated_at
   BEFORE UPDATE ON public.kloter_stok
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ----------------------------------------------------------------------------
--- 10. Row Level Security (RLS) — Ketat untuk 2 Role (admin & staf)
--- ----------------------------------------------------------------------------
 ALTER TABLE public.profiles         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.barang           ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.kloter_stok      ENABLE ROW LEVEL SECURITY;
@@ -280,7 +228,6 @@ ALTER TABLE public.log_pergerakan   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.log_pengurangan  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.stok_opname      ENABLE ROW LEVEL SECURITY;
 
--- profiles: baca semua profil (untuk nama petugas di log), edit profil sendiri atau admin
 DROP POLICY IF EXISTS "profiles_select_authenticated" ON public.profiles;
 CREATE POLICY "profiles_select_authenticated"
   ON public.profiles FOR SELECT
@@ -294,7 +241,6 @@ CREATE POLICY "profiles_update_self_or_admin"
   USING (id = auth.uid() OR public.is_admin())
   WITH CHECK (id = auth.uid() OR public.is_admin());
 
--- barang: baca & tambah untuk admin/staf; update aktif untuk staf; soft delete HANYA admin; hard delete diblokir
 DROP POLICY IF EXISTS "barang_select_authenticated" ON public.barang;
 CREATE POLICY "barang_select_authenticated"
   ON public.barang FOR SELECT
@@ -321,8 +267,6 @@ CREATE POLICY "barang_update_admin_all"
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
--- kloter_stok & tabel log: HANYA SELECT untuk authenticated.
--- Seluruh INSERT/UPDATE stok & log wajib melalui fungsi RPC atomik di views_and_rpc.sql.
 DROP POLICY IF EXISTS "kloter_select_authenticated" ON public.kloter_stok;
 CREATE POLICY "kloter_select_authenticated"
   ON public.kloter_stok FOR SELECT
@@ -353,9 +297,6 @@ CREATE POLICY "stok_opname_select_authenticated"
   TO authenticated
   USING (true);
 
--- ----------------------------------------------------------------------------
--- 11. Supabase Storage Bucket: produk-foto (opsional untuk foto produk)
--- ----------------------------------------------------------------------------
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('produk-foto', 'produk-foto', true)
 ON CONFLICT (id) DO NOTHING;
