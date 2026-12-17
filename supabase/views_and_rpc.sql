@@ -1,23 +1,3 @@
--- ============================================================================
--- SIGKP Mobile & Web — Views & PostgreSQL RPC Functions Atomik (Supabase)
--- ============================================================================
--- Jalankan file ini SETELAH supabase/schema.sql.
--- Berisi:
---   - 2 View (security_invoker = true):
---       1. v_stok_produk
---       2. v_aktivitas_terbaru
---   - 5 Fungsi RPC Atomik (FOR UPDATE + validasi auth.uid()):
---       1. rpc_dashboard_ringkasan
---       2. rpc_barang_masuk
---       3. rpc_pindah_gudang_ke_display
---       4. rpc_kurangi_stok
---       5. rpc_simpan_opname
--- ============================================================================
-
--- ============================================================================
--- VIEW 1: v_stok_produk
--- Ringkasan stok per master barang (agregasi seluruh kloter aktif + ED terdekat)
--- ============================================================================
 CREATE OR REPLACE VIEW public.v_stok_produk
 WITH (security_invoker = true) AS
 SELECT
@@ -52,10 +32,6 @@ GROUP BY
   b.id, b.sku, b.nama_barang, b.brand, b.varian,
   b.kategori, b.satuan, b.stok_minimum, b.foto_url;
 
--- ============================================================================
--- VIEW 2: v_aktivitas_terbaru
--- Gabungan UNION ALL seluruh aktivitas dari 4 tabel log (urut terbaru di atas)
--- ============================================================================
 CREATE OR REPLACE VIEW public.v_aktivitas_terbaru
 WITH (security_invoker = true) AS
 SELECT
@@ -106,14 +82,14 @@ UNION ALL
 
 SELECT
   'pengurangan:' || lk.id::text AS id_log,
-  lk.alasan                     AS jenis,   -- 'terjual' atau 'return'
+  lk.alasan                     AS jenis,
   b.id                          AS id_barang,
   b.sku,
   b.nama_barang,
   k.id                          AS id_kloter,
   k.nama_kloter,
   lk.jumlah                     AS jumlah,
-  lk.lokasi                     AS lokasi,  -- 'display' atau 'gudang'
+  lk.lokasi                     AS lokasi,
   NULL::text                    AS status,
   lk.tanggal                    AS tanggal,
   lk.catatan,
@@ -137,7 +113,7 @@ SELECT
   k.nama_kloter,
   so.selisih               AS jumlah,
   so.lokasi                AS lokasi,
-  so.status                AS status,       -- 'sesuai' | 'kurang' | 'lebih'
+  so.status                AS status,
   so.tanggal_opname        AS tanggal,
   so.catatan,
   so.user_id,
@@ -148,10 +124,6 @@ JOIN public.kloter_stok k ON k.id = so.id_kloter
 JOIN public.barang b      ON b.id = k.id_barang
 JOIN public.profiles p    ON p.id = so.user_id;
 
--- ============================================================================
--- RPC 1: rpc_dashboard_ringkasan
--- Mengembalikan metrik KPI ringkasan untuk halaman Dashboard
--- ============================================================================
 CREATE OR REPLACE FUNCTION public.rpc_dashboard_ringkasan(
   p_batas_kritis integer DEFAULT NULL,
   p_hari_ed      integer DEFAULT 30
@@ -240,10 +212,6 @@ BEGIN
 END;
 $$;
 
--- ============================================================================
--- RPC 2: rpc_barang_masuk
--- Atomik: buat kloter baru ATAU tambah stok ke kloter existing + log_barang_masuk
--- ============================================================================
 CREATE OR REPLACE FUNCTION public.rpc_barang_masuk(
   p_id_barang           bigint,
   p_jumlah              integer,
@@ -290,7 +258,6 @@ BEGIN
   END IF;
 
   IF p_id_kloter IS NULL THEN
-    -- Mode 1: Kloter Baru
     IF p_tanggal_kedaluwarsa IS NULL THEN
       RAISE EXCEPTION 'Tanggal kedaluwarsa wajib diisi untuk kloter baru.';
     END IF;
@@ -333,7 +300,6 @@ BEGIN
     )
     RETURNING * INTO v_kloter;
   ELSE
-    -- Mode 2: Tambah ke Kloter Existing (row-level lock FOR UPDATE)
     SELECT *
     INTO v_kloter
     FROM public.kloter_stok
@@ -388,10 +354,6 @@ BEGIN
 END;
 $$;
 
--- ============================================================================
--- RPC 3: rpc_pindah_gudang_ke_display
--- Atomik: validasi FEFO/ED & stok gudang, pindah gudang -> display + log_pergerakan
--- ============================================================================
 CREATE OR REPLACE FUNCTION public.rpc_pindah_gudang_ke_display(
   p_id_kloter      bigint,
   p_jumlah_pindah  integer,
@@ -481,10 +443,6 @@ BEGIN
 END;
 $$;
 
--- ============================================================================
--- RPC 4: rpc_kurangi_stok
--- Atomik: pengurangan gabungan ('terjual' | 'return') dari 'display' | 'gudang'
--- ============================================================================
 CREATE OR REPLACE FUNCTION public.rpc_kurangi_stok(
   p_id_kloter bigint,
   p_alasan    text,
@@ -594,10 +552,6 @@ BEGIN
 END;
 $$;
 
--- ============================================================================
--- RPC 5: rpc_simpan_opname
--- Atomik: hitung selisih & status, simpan stok_opname + opsional sinkronisasi stok
--- ============================================================================
 CREATE OR REPLACE FUNCTION public.rpc_simpan_opname(
   p_id_kloter        bigint,
   p_stok_fisik       integer,
@@ -720,7 +674,6 @@ BEGIN
 END;
 $$;
 
--- Izinkan eksekusi RPC hanya untuk pengguna yang sudah login (authenticated)
 REVOKE ALL ON FUNCTION public.rpc_dashboard_ringkasan(integer, integer) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.rpc_barang_masuk(bigint, integer, date, bigint, text, date, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.rpc_pindah_gudang_ke_display(bigint, integer, date, text, text) FROM PUBLIC;
