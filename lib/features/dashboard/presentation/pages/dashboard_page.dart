@@ -6,6 +6,7 @@ import '../../../../core/widgets/core_widgets.dart';
 import '../../../auth/presentation/pages/profile_page.dart';
 import '../../../scanner/domain/usecases/find_barang_by_sku.dart';
 import '../../../scanner/presentation/pages/barcode_scanner_page.dart';
+import '../../../transaksi/barang_masuk/presentation/pages/barang_masuk_page.dart';
 import '../../domain/entities/aktivitas_item.dart';
 import '../../domain/entities/peringatan_ed.dart';
 import '../../domain/entities/peringatan_stok.dart';
@@ -162,7 +163,11 @@ class _DashboardPageState extends State<DashboardPage> {
                 const SizedBox(height: 10),
                 DashboardQuickActions(
                   onScanProduct: _handleScanCariProduk,
-                  onBarangMasuk: () => widget.onNavigateTab?.call(2),
+                  onBarangMasuk: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => BarangMasukPage()),
+                    );
+                  },
                   onPindahDisplay: () => widget.onNavigateTab?.call(2),
                   onKurangiStok: () => widget.onNavigateTab?.call(2),
                   onStockOpname: () => widget.onNavigateTab?.call(3),

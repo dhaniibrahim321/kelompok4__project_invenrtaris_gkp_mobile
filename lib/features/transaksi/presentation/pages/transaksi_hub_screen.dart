@@ -1,15 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/core_widgets.dart';
+import '../../barang_masuk/presentation/pages/barang_masuk_page.dart';
 
-/// Hub utama Tab 3 (Transaksi) yang menyatukan seluruh alur mutasi stok
-/// dan akses cepat ke Riwayat Aktivitas Gabungan.
-///
-/// Tiap anggota mengganti aksi `onTap` sesuai modul miliknya:
-/// - Barang Masuk        : Dhani (`feat/barang-masuk`)
-/// - Pindah ke Display   : Aiko  (`feat/pergerakan-barang`)
-/// - Pengurangan Stok    : Indra (`feat/pengurangan-stok`)
-/// - Riwayat Aktivitas   : Indra (`feat/riwayat`)
 class TransaksiHubScreen extends StatelessWidget {
   const TransaksiHubScreen({super.key});
 
@@ -53,11 +46,11 @@ class TransaksiHubScreen extends StatelessWidget {
             subtitle: 'Catat penerimaan stok baru (kloter baru atau tambah kloter).',
             badgeLabel: 'Masuk',
             badgeVariant: StatusBadgeVariant.success,
-            onTap: () => _showPendingNotice(
-              context,
-              'Barang Masuk Gudang',
-              'feat/barang-masuk',
-            ),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => BarangMasukPage()),
+              );
+            },
           ),
           const SizedBox(height: 12),
           _TransaksiMenuCard(
