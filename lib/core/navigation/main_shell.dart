@@ -76,7 +76,6 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
-      extendBody: true,
       body: IndexedStack(
         index: _currentIndex,
         children: pages,
