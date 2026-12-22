@@ -2,17 +2,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/core_widgets.dart';
 import '../../barang_masuk/presentation/pages/barang_masuk_page.dart';
+import '../../pengurangan/presentation/pages/pengurangan_page.dart';
+import '../../pergerakan/presentation/pages/pergerakan_page.dart';
 
 class TransaksiHubScreen extends StatelessWidget {
   const TransaksiHubScreen({super.key});
-
-  void _showPendingNotice(BuildContext context, String moduleTitle, String branch) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$moduleTitle akan dihubungkan melalui branch $branch.'),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,11 +55,11 @@ class TransaksiHubScreen extends StatelessWidget {
             subtitle: 'Pindahkan stok ke etalase dengan prioritas FEFO.',
             badgeLabel: 'FEFO',
             badgeVariant: StatusBadgeVariant.purple,
-            onTap: () => _showPendingNotice(
-              context,
-              'Pindah Gudang ke Display',
-              'feat/pergerakan-barang',
-            ),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => PergerakanPage()),
+              );
+            },
           ),
           const SizedBox(height: 12),
           _TransaksiMenuCard(
@@ -76,28 +70,11 @@ class TransaksiHubScreen extends StatelessWidget {
             subtitle: 'Catat barang terjual (display) atau return (display/gudang).',
             badgeLabel: 'Terjual / Return',
             badgeVariant: StatusBadgeVariant.warning,
-            onTap: () => _showPendingNotice(
-              context,
-              'Pengurangan Stok',
-              'feat/pengurangan-stok',
-            ),
-          ),
-          const SizedBox(height: 20),
-          const Divider(),
-          const SizedBox(height: 16),
-          _TransaksiMenuCard(
-            icon: Icons.history_rounded,
-            iconBg: AppColors.infoBg,
-            iconColor: AppColors.infoText,
-            title: 'Riwayat Aktivitas Gabungan',
-            subtitle: 'Lihat seluruh log masuk, pergerakan, pengurangan, & opname.',
-            badgeLabel: 'Log',
-            badgeVariant: StatusBadgeVariant.info,
-            onTap: () => _showPendingNotice(
-              context,
-              'Riwayat Aktivitas Gabungan',
-              'feat/riwayat',
-            ),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => PenguranganPage()),
+              );
+            },
           ),
         ],
       ),
