@@ -184,13 +184,10 @@ class _InitialAvatar extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       alignment: Alignment.center,
-      child: Text(
-        initial,
-        style: TextStyle(
-          fontSize: 19,
-          fontWeight: FontWeight.w800,
-          color: AppColors.primary,
-        ),
+      child: const Icon(
+        Icons.inventory_2_rounded,
+        color: AppColors.primary,
+        size: 24,
       ),
     );
   }
