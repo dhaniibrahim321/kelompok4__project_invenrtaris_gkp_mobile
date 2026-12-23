@@ -8,7 +8,9 @@ import '../../domain/entities/pengurangan_log.dart';
 import '../providers/pengurangan_provider.dart';
 
 class RiwayatPenguranganTab extends StatelessWidget {
-  const RiwayatPenguranganTab({super.key});
+  const RiwayatPenguranganTab({super.key, this.filterSku});
+
+  final String? filterSku;
 
   static const _filters = <(String, String)>[
     ('semua', 'Semua'),
@@ -19,6 +21,12 @@ class RiwayatPenguranganTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PenguranganProvider>();
+    final sku = filterSku?.trim().toLowerCase();
+    final items = (sku != null && sku.isNotEmpty)
+        ? provider.riwayatList
+            .where((e) => e.sku.trim().toLowerCase() == sku)
+            .toList()
+        : provider.riwayatList;
 
     return Column(
       children: [
@@ -68,7 +76,7 @@ class RiwayatPenguranganTab extends StatelessWidget {
                 );
               }
 
-              if (provider.riwayatList.isEmpty) {
+              if (items.isEmpty) {
                 return RefreshIndicator(
                   onRefresh: () =>
                       context.read<PenguranganProvider>().loadRiwayat(),
@@ -79,8 +87,9 @@ class RiwayatPenguranganTab extends StatelessWidget {
                       EmptyState(
                         icon: Icons.remove_shopping_cart_outlined,
                         title: 'Belum Ada Riwayat Pengurangan',
-                        subtitle:
-                            'Catatan pengurangan stok (terjual atau return) akan tampil di sini.',
+                        subtitle: sku != null && sku.isNotEmpty
+                            ? 'Belum ada riwayat pengurangan untuk produk yang dipilih.'
+                            : 'Catatan pengurangan stok (terjual atau return) akan tampil di sini.',
                       ),
                     ],
                   ),
@@ -92,10 +101,10 @@ class RiwayatPenguranganTab extends StatelessWidget {
                     context.read<PenguranganProvider>().loadRiwayat(),
                 child: ListView.separated(
                   padding: EdgeInsets.fromLTRB(16, 4, 16, 20),
-                  itemCount: provider.riwayatList.length,
+                  itemCount: items.length,
                   separatorBuilder: (_, _) => SizedBox(height: 10),
                   itemBuilder: (context, index) =>
-                      _PenguranganLogCard(log: provider.riwayatList[index]),
+                      _PenguranganLogCard(log: items[index]),
                 ),
               );
             },

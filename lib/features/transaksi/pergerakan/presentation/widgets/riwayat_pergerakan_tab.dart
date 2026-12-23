@@ -8,11 +8,19 @@ import '../../domain/entities/pergerakan_log.dart';
 import '../providers/pergerakan_provider.dart';
 
 class RiwayatPergerakanTab extends StatelessWidget {
-  const RiwayatPergerakanTab({super.key});
+  const RiwayatPergerakanTab({super.key, this.filterSku});
+
+  final String? filterSku;
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PergerakanProvider>();
+    final sku = filterSku?.trim().toLowerCase();
+    final items = (sku != null && sku.isNotEmpty)
+        ? provider.riwayatList
+            .where((e) => e.sku.trim().toLowerCase() == sku)
+            .toList()
+        : provider.riwayatList;
 
     if (provider.isLoadingRiwayat && provider.riwayatList.isEmpty) {
       return LoadingView(message: 'Memuat riwayat perpindahan...');
@@ -25,7 +33,7 @@ class RiwayatPergerakanTab extends StatelessWidget {
       );
     }
 
-    if (provider.riwayatList.isEmpty) {
+    if (items.isEmpty) {
       return RefreshIndicator(
         onRefresh: () => context.read<PergerakanProvider>().loadRiwayat(),
         child: ListView(
@@ -35,8 +43,9 @@ class RiwayatPergerakanTab extends StatelessWidget {
             EmptyState(
               icon: Icons.move_down_rounded,
               title: 'Belum Ada Riwayat Perpindahan',
-              subtitle:
-                  'Catatan perpindahan stok dari gudang ke rak display akan tampil di sini.',
+              subtitle: sku != null && sku.isNotEmpty
+                  ? 'Belum ada riwayat perpindahan untuk produk yang dipilih.'
+                  : 'Catatan perpindahan stok dari gudang ke rak display akan tampil di sini.',
             ),
           ],
         ),
@@ -47,10 +56,10 @@ class RiwayatPergerakanTab extends StatelessWidget {
       onRefresh: () => context.read<PergerakanProvider>().loadRiwayat(),
       child: ListView.separated(
         padding: EdgeInsets.all(16),
-        itemCount: provider.riwayatList.length,
+        itemCount: items.length,
         separatorBuilder: (_, _) => SizedBox(height: 10),
         itemBuilder: (context, index) =>
-            _PergerakanLogCard(log: provider.riwayatList[index]),
+            _PergerakanLogCard(log: items[index]),
       ),
     );
   }

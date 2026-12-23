@@ -6,6 +6,7 @@ import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
 import '../../../../../core/widgets/core_widgets.dart';
 import '../../../../scanner/presentation/pages/barcode_scanner_page.dart';
+import '../../../../stok/presentation/providers/stok_provider.dart';
 import '../../domain/entities/barang_masuk_kloter.dart';
 import '../../domain/entities/barang_masuk_params.dart';
 import '../../domain/entities/barang_masuk_produk.dart';
@@ -301,13 +302,32 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                             else
                               Row(
                                 children: [
-                                  Container(
-                                    width: 42,
-                                    height: 42,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFE2E8F0),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
+                                  Builder(
+                                    builder: (context) {
+                                      final fotoUrl = context
+                                          .watch<StokProvider>()
+                                          .findProdukById(_selectedProduk!.id)
+                                          ?.fotoUrl;
+                                      final hasImage =
+                                          fotoUrl != null &&
+                                          fotoUrl.trim().isNotEmpty;
+                                      return ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Container(
+                                          width: 42,
+                                          height: 42,
+                                          color: const Color(0xFFE2E8F0),
+                                          child: hasImage
+                                              ? Image.network(
+                                                  fotoUrl,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, _, _) =>
+                                                      const SizedBox.shrink(),
+                                                )
+                                              : null,
+                                        ),
+                                      );
+                                    },
                                   ),
                                   SizedBox(width: 12),
                                   Expanded(
@@ -372,28 +392,76 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                     SizedBox(height: 18),
                     _SectionLabel('2. Pengaturan Kloter'),
                     SizedBox(height: 8),
-                    SegmentedButton<_ModeKloter>(
-                      segments: [
-                        ButtonSegment(
-                          value: _ModeKloter.baru,
-                          label: Text('Kloter Baru'),
-                          icon: Icon(Icons.add_circle_outline_rounded, size: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _modeKloter == _ModeKloter.baru
+                              ? FilledButton.icon(
+                                  onPressed: provider.isSubmitting
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _modeKloter = _ModeKloter.baru;
+                                            _formWarning = null;
+                                          });
+                                        },
+                                  icon: const Icon(
+                                    Icons.add_circle_outline_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Kloter Baru'),
+                                )
+                              : OutlinedButton.icon(
+                                  onPressed: provider.isSubmitting
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _modeKloter = _ModeKloter.baru;
+                                            _formWarning = null;
+                                          });
+                                        },
+                                  icon: const Icon(
+                                    Icons.add_circle_outline_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Kloter Baru'),
+                                ),
                         ),
-                        ButtonSegment(
-                          value: _ModeKloter.existing,
-                          label: Text('Kloter Existing'),
-                          icon: Icon(Icons.layers_outlined, size: 18),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _modeKloter == _ModeKloter.existing
+                              ? FilledButton.icon(
+                                  onPressed: provider.isSubmitting
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _modeKloter = _ModeKloter.existing;
+                                            _formWarning = null;
+                                          });
+                                        },
+                                  icon: const Icon(
+                                    Icons.layers_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Kloter Existing'),
+                                )
+                              : OutlinedButton.icon(
+                                  onPressed: provider.isSubmitting
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _modeKloter = _ModeKloter.existing;
+                                            _formWarning = null;
+                                          });
+                                        },
+                                  icon: const Icon(
+                                    Icons.layers_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Kloter Existing'),
+                                ),
                         ),
                       ],
-                      selected: {_modeKloter},
-                      onSelectionChanged: provider.isSubmitting
-                          ? null
-                          : (selection) {
-                              setState(() {
-                                _modeKloter = selection.first;
-                                _formWarning = null;
-                              });
-                            },
                     ),
                     SizedBox(height: 12),
                     Card(
@@ -526,7 +594,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                 ),
               ),
             ),
-            RiwayatMasukTab(),
+            RiwayatMasukTab(filterSku: _selectedProduk?.sku),
           ],
         ),
       ),

@@ -1,7 +1,4 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/theme/app_theme.dart';
@@ -58,75 +55,6 @@ class _OpnamePageState extends State<OpnamePage> {
     setState(() => _searchQuery = sku.trim());
   }
 
-  Future<void> _downloadCsv(
-    List<MapEntry<int, List<OpnameKloterOption>>> products,
-    Map<int, Barang> barangById,
-  ) async {
-    if (products.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tidak ada data untuk diunduh.')),
-      );
-      return;
-    }
-
-    final buffer = StringBuffer();
-    buffer.writeln('Tanggal,SKU,Nama Produk,Brand,Varian,Stok Gudang,Stok Display,Total Stok');
-    final tanggal = AppFormatters.formatTanggal(DateTime.now());
-
-    String escapeCsv(String v) => '"${v.replaceAll('"', '""')}"';
-
-    for (final entry in products) {
-      final kloters = entry.value;
-      final first = kloters.first;
-      final meta = barangById[entry.key];
-      final totalGudang = kloters.fold<int>(0, (s, k) => s + k.stokGudang);
-      final totalDisplay = kloters.fold<int>(0, (s, k) => s + k.stokDisplay);
-      final total = totalGudang + totalDisplay;
-
-      buffer.writeln(
-        [
-          escapeCsv(tanggal),
-          escapeCsv(first.sku),
-          escapeCsv(first.namaBarang),
-          escapeCsv(meta?.brand ?? ''),
-          escapeCsv(meta?.varian ?? ''),
-          totalGudang,
-          totalDisplay,
-          total,
-        ].join(','),
-      );
-    }
-
-    final csvContent = buffer.toString();
-    final filterTag = _brandQuery.trim().isEmpty
-        ? 'semua'
-        : _brandQuery.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
-    final fileName =
-        'stok_opname_${filterTag}_${DateTime.now().millisecondsSinceEpoch}.csv';
-
-    try {
-      final file = File('${Directory.systemTemp.path}${Platform.pathSeparator}$fileName');
-      await file.writeAsString(csvContent);
-      await Clipboard.setData(ClipboardData(text: csvContent));
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'CSV tersimpan ($fileName) & disalin ke clipboard.',
-          ),
-        ),
-      );
-    } catch (e) {
-      await Clipboard.setData(ClipboardData(text: csvContent));
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Data CSV berhasil disalin ke clipboard.'),
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final opnameProv = context.watch<OpnameProvider>();
@@ -181,13 +109,6 @@ class _OpnamePageState extends State<OpnamePage> {
           fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Download CSV Stok Opname',
-            onPressed: () => _downloadCsv(filteredProducts, barangById),
-            icon: const Icon(Icons.download_rounded, color: Colors.white),
-          ),
-        ],
       ),
       body: Column(
         children: [

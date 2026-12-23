@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/core_widgets.dart';
+import '../../../../stok/presentation/providers/stok_provider.dart';
 import '../../domain/entities/pengurangan_produk.dart';
 import '../providers/pengurangan_provider.dart';
 
@@ -173,13 +174,31 @@ class _PenguranganProdukPickerSheetState
                         clipBehavior: Clip.antiAlias,
                         child: ListTile(
                           onTap: () => Navigator.of(context).pop(item),
-                          leading: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE2E8F0),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
+                          leading: Builder(
+                            builder: (context) {
+                              final fotoUrl = context
+                                  .watch<StokProvider>()
+                                  .findProdukById(item.id)
+                                  ?.fotoUrl;
+                              final hasImage =
+                                  fotoUrl != null && fotoUrl.trim().isNotEmpty;
+                              return ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
+                                  color: const Color(0xFFE2E8F0),
+                                  child: hasImage
+                                      ? Image.network(
+                                          fotoUrl,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) =>
+                                              const SizedBox.shrink(),
+                                        )
+                                      : null,
+                                ),
+                              );
+                            },
                           ),
                           title: Text(
                             item.namaBarang,

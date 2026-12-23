@@ -6,6 +6,7 @@ import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
 import '../../../../../core/widgets/core_widgets.dart';
 import '../../../../scanner/presentation/pages/barcode_scanner_page.dart';
+import '../../../../stok/presentation/providers/stok_provider.dart';
 import '../../domain/entities/kurangi_stok_params.dart';
 import '../../domain/entities/pengurangan_kloter.dart';
 import '../../domain/entities/pengurangan_produk.dart';
@@ -269,13 +270,32 @@ class _PenguranganPageState extends State<PenguranganPage>
                         else
                           Row(
                             children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE2E8F0),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
+                              Builder(
+                                builder: (context) {
+                                  final fotoUrl = context
+                                      .watch<StokProvider>()
+                                      .findProdukById(_selectedProduk!.id)
+                                      ?.fotoUrl;
+                                  final hasImage =
+                                      fotoUrl != null &&
+                                      fotoUrl.trim().isNotEmpty;
+                                  return ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Container(
+                                      width: 42,
+                                      height: 42,
+                                      color: const Color(0xFFE2E8F0),
+                                      child: hasImage
+                                          ? Image.network(
+                                              fotoUrl,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, _, _) =>
+                                                  const SizedBox.shrink(),
+                                            )
+                                          : null,
+                                    ),
+                                  );
+                                },
                               ),
                               SizedBox(width: 12),
                               Expanded(
@@ -447,21 +467,48 @@ class _PenguranganPageState extends State<PenguranganPage>
                   ),
                 ),
                 SizedBox(height: 8),
-                SegmentedButton<String>(
-                  segments: [
-                    ButtonSegment<String>(
-                      value: 'terjual',
-                      label: Text('Terjual'),
-                      icon: Icon(Icons.point_of_sale_rounded, size: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _alasan == 'terjual'
+                          ? FilledButton.icon(
+                              onPressed: () => _onAlasanChanged('terjual'),
+                              icon: const Icon(
+                                Icons.point_of_sale_rounded,
+                                size: 18,
+                              ),
+                              label: const Text('Terjual'),
+                            )
+                          : OutlinedButton.icon(
+                              onPressed: () => _onAlasanChanged('terjual'),
+                              icon: const Icon(
+                                Icons.point_of_sale_rounded,
+                                size: 18,
+                              ),
+                              label: const Text('Terjual'),
+                            ),
                     ),
-                    ButtonSegment<String>(
-                      value: 'return',
-                      label: Text('Return'),
-                      icon: Icon(Icons.assignment_return_outlined, size: 18),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _alasan == 'return'
+                          ? FilledButton.icon(
+                              onPressed: () => _onAlasanChanged('return'),
+                              icon: const Icon(
+                                Icons.assignment_return_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Return'),
+                            )
+                          : OutlinedButton.icon(
+                              onPressed: () => _onAlasanChanged('return'),
+                              icon: const Icon(
+                                Icons.assignment_return_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Return'),
+                            ),
                     ),
                   ],
-                  selected: <String>{_alasan},
-                  onSelectionChanged: (values) => _onAlasanChanged(values.first),
                 ),
                 SizedBox(height: 16),
                 Text(
@@ -646,7 +693,7 @@ class _PenguranganPageState extends State<PenguranganPage>
               ],
             ),
           ),
-          RiwayatPenguranganTab(),
+          RiwayatPenguranganTab(filterSku: _selectedProduk?.sku),
         ],
       ),
     );

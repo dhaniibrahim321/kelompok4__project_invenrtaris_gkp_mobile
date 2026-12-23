@@ -8,11 +8,17 @@ import '../../domain/entities/barang_masuk_log.dart';
 import '../providers/barang_masuk_provider.dart';
 
 class RiwayatMasukTab extends StatelessWidget {
-  const RiwayatMasukTab({super.key});
+  const RiwayatMasukTab({super.key, this.filterSku});
+
+  final String? filterSku;
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<BarangMasukProvider>();
+    final sku = filterSku?.trim().toLowerCase();
+    final items = (sku != null && sku.isNotEmpty)
+        ? provider.riwayat.where((e) => e.sku.trim().toLowerCase() == sku).toList()
+        : provider.riwayat;
 
     if (provider.isLoadingRiwayat && provider.riwayat.isEmpty) {
       return LoadingView(message: 'Memuat riwayat barang masuk...');
@@ -25,7 +31,7 @@ class RiwayatMasukTab extends StatelessWidget {
       );
     }
 
-    if (provider.riwayat.isEmpty) {
+    if (items.isEmpty) {
       return RefreshIndicator(
         onRefresh: () => context.read<BarangMasukProvider>().loadRiwayat(),
         child: ListView(
@@ -35,8 +41,9 @@ class RiwayatMasukTab extends StatelessWidget {
             EmptyState(
               icon: Icons.add_box_outlined,
               title: 'Belum Ada Riwayat Masuk',
-              subtitle:
-                  'Catat penerimaan barang gudang pertama Anda pada tab Catat Masuk.',
+              subtitle: sku != null && sku.isNotEmpty
+                  ? 'Belum ada riwayat masuk untuk produk yang dipilih.'
+                  : 'Catat penerimaan barang gudang pertama Anda pada tab Catat Masuk.',
             ),
           ],
         ),
@@ -48,10 +55,10 @@ class RiwayatMasukTab extends StatelessWidget {
       child: ListView.separated(
         padding: EdgeInsets.all(16),
         physics: AlwaysScrollableScrollPhysics(),
-        itemCount: provider.riwayat.length,
+        itemCount: items.length,
         separatorBuilder: (_, _) => SizedBox(height: 10),
         itemBuilder: (_, index) => _RiwayatMasukCard(
-          log: provider.riwayat[index],
+          log: items[index],
         ),
       ),
     );
