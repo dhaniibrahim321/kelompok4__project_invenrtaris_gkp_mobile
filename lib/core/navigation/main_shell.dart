@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../../features/barang/presentation/pages/barang_list_page.dart';
@@ -76,6 +78,7 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
+      extendBody: true,
       body: IndexedStack(
         index: _currentIndex,
         children: pages,
@@ -117,9 +120,42 @@ class _AnimatedFloatingNavBar extends StatelessWidget {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPadding > 0 ? bottomPadding : 12),
-      color: Colors.transparent,
-      child: LayoutBuilder(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.0),
+            Colors.white.withValues(alpha: 0.55),
+            Colors.white.withValues(alpha: 0.88),
+            Colors.white.withValues(alpha: 0.95),
+          ],
+          stops: const [0.0, 0.28, 0.65, 1.0],
+        ),
+      ),
+      child: ClipRect(
+        child: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.transparent,
+              Colors.black,
+            ],
+            stops: [0.0, 0.22],
+          ).createShader(bounds),
+          blendMode: BlendMode.dstIn,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Container(
+              padding: EdgeInsets.fromLTRB(
+                12,
+                16,
+                12,
+                bottomPadding > 0 ? bottomPadding : 12,
+              ),
+              color: Colors.transparent,
+              child: LayoutBuilder(
         builder: (context, constraints) {
           final totalWidth = constraints.maxWidth;
           final itemWidth = totalWidth / items.length;
@@ -238,6 +274,10 @@ class _AnimatedFloatingNavBar extends StatelessWidget {
             ),
           );
         },
+      ),
+            ),
+          ),
+        ),
       ),
     );
   }
