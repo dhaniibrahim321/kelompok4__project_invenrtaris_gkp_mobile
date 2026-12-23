@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 final class AppColors {
   AppColors._();
 
-  static const Color primary = Color(0xFF5B528D);
-  static const Color primaryLight = Color(0xFF8A7CD9);
+  static const Color primary = Color(0xFF7B6ED6);
+  static const Color primaryLight = Color(0xFFA79BFF);
   static const Color lavender = Color(0xFFC2B6FE);
-  static const Color primarySoft = Color(0xFFEDEAFF);
+  static const Color primarySoft = Color(0xFFEEEBFF);
 
-  static const Color scaffoldBg = Color(0xFFF8FAFC);
+  static const Color scaffoldBg = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color border = Color(0xFFE2E8F0);
 
@@ -66,7 +66,9 @@ final class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
-        elevation: 0,
+        elevation: 6,
+        shadowColor: const Color(0xFF312E81).withValues(alpha: 0.22),
+        surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
