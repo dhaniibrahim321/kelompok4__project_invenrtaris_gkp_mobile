@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/core_widgets.dart';
+import '../../../transaksi/barang_masuk/domain/entities/barang_masuk_produk.dart';
+import '../../../transaksi/barang_masuk/presentation/pages/barang_masuk_page.dart';
 import '../../../transaksi/pengurangan/domain/entities/pengurangan_produk.dart';
 import '../../../transaksi/pengurangan/presentation/pages/pengurangan_page.dart';
 import '../../../transaksi/pergerakan/domain/entities/pergerakan_produk.dart';
@@ -38,6 +40,25 @@ class _StokDetailPageState extends State<StokDetailPage> {
       provider.loadStok(),
       provider.loadKloterDetail(widget.produk.idBarang),
     ]);
+  }
+
+  Future<void> _openBarangMasuk(StokProduk produk) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BarangMasukPage(
+          initialProduk: BarangMasukProduk(
+            id: produk.idBarang,
+            sku: produk.sku,
+            namaBarang: produk.namaBarang,
+            brand: produk.brand,
+            varian: produk.varian,
+            satuan: produk.satuan,
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await _refresh();
   }
 
   Future<void> _openPergerakan(StokProduk produk, {int? kloterId}) async {
@@ -196,20 +217,61 @@ class _StokDetailPageState extends State<StokDetailPage> {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () => _openPergerakan(produk),
-                            icon: Icon(Icons.move_down_rounded, size: 18),
-                            label: Text('Pindah Display'),
+                            onPressed: () => _openBarangMasuk(produk),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 10,
+                              ),
+                            ),
+                            icon: const Icon(Icons.add_box_outlined, size: 16),
+                            label: const Text(
+                              'Masuk Gudang',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11.5),
+                            ),
                           ),
                         ),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _openPergerakan(produk),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 10,
+                              ),
+                            ),
+                            icon: const Icon(Icons.move_down_rounded, size: 16),
+                            label: const Text(
+                              'Pindah Display',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11.5),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
                         Expanded(
                           child: FilledButton.icon(
                             onPressed: () => _openPengurangan(produk),
-                            icon: Icon(
-                              Icons.remove_shopping_cart_outlined,
-                              size: 18,
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 10,
+                              ),
                             ),
-                            label: Text('Kurangi Stok'),
+                            icon: const Icon(
+                              Icons.remove_shopping_cart_outlined,
+                              size: 16,
+                            ),
+                            label: const Text(
+                              'Kurangi Stok',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11.5),
+                            ),
                           ),
                         ),
                       ],
