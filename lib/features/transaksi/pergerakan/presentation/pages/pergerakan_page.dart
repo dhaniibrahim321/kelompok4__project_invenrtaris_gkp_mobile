@@ -248,7 +248,7 @@ class _PergerakanPageState extends State<PergerakanPage>
               padding: EdgeInsets.all(16),
               children: [
                 Text(
-                  'Produk',
+                  '1. Pilih Produk',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -256,83 +256,85 @@ class _PergerakanPageState extends State<PergerakanPage>
                   ),
                 ),
                 SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: _pickProduk,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 13,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Row(
+                Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_selectedProduk == null)
+                          Text(
+                            'Belum ada produk dipilih. Cari dari daftar atau scan barcode SKU kemasan.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                            ),
+                          )
+                        else
+                          Row(
                             children: [
-                              Expanded(
-                                child: _selectedProduk == null
-                                    ? Text(
-                                        'Pilih produk dari katalog...',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          color: AppColors.textMuted,
-                                        ),
-                                      )
-                                    : Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            _selectedProduk!.namaBarang,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.textPrimary,
-                                            ),
-                                          ),
-                                          SizedBox(height: 2),
-                                          Text(
-                                            'SKU: ${_selectedProduk!.sku}',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: AppColors.textSecondary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE2E8F0),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
                               ),
-                              Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                color: AppColors.textMuted,
+                              SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _selectedProduk!.namaBarang,
+                                      style: TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      '${_selectedProduk!.sku}${_selectedProduk!.brand.isNotEmpty ? ' • ${_selectedProduk!.brand}' : ''}${_selectedProduk!.varian.isNotEmpty ? ' • ${_selectedProduk!.varian}' : ''}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
+                        SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: _pickProduk,
+                                icon: Icon(Icons.search_rounded, size: 18),
+                                label: Text(
+                                  _selectedProduk == null
+                                      ? 'Pilih Produk'
+                                      : 'Ganti Produk',
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 10),
+                            FilledButton.icon(
+                              onPressed: _scanProduk,
+                              icon: Icon(
+                                Icons.qr_code_scanner_rounded,
+                                size: 18,
+                              ),
+                              label: Text('Scan'),
+                            ),
+                          ],
                         ),
-                      ),
+                      ],
                     ),
-                    SizedBox(width: 10),
-                    SizedBox(
-                      height: 48,
-                      width: 48,
-                      child: FilledButton(
-                        onPressed: _scanProduk,
-                        style: FilledButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Icon(Icons.qr_code_scanner_rounded, size: 22),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
                 SizedBox(height: 16),
                 Row(
