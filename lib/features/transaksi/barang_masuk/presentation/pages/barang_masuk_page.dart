@@ -305,13 +305,8 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                                     width: 42,
                                     height: 42,
                                     decoration: BoxDecoration(
-                                      color: AppColors.primarySoft,
+                                      color: const Color(0xFFE2E8F0),
                                       borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Icon(
-                                      Icons.inventory_2_rounded,
-                                      color: AppColors.primary,
-                                      size: 22,
                                     ),
                                   ),
                                   SizedBox(width: 12),
