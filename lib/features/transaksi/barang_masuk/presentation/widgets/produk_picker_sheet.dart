@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/core_widgets.dart';
+import '../../../../stok/presentation/providers/stok_provider.dart';
 import '../../domain/entities/barang_masuk_produk.dart';
 import '../providers/barang_masuk_provider.dart';
 
@@ -139,7 +140,12 @@ class _ProdukPickerSheetState extends State<ProdukPickerSheet> {
                   );
                 }
                 return ListView.separated(
-                  padding: EdgeInsets.all(12),
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    12,
+                    12,
+                    MediaQuery.of(context).padding.bottom + 84,
+                  ),
                   itemCount: provider.barangOptions.length,
                   separatorBuilder: (_, _) => SizedBox(height: 6),
                   itemBuilder: (_, index) {
@@ -152,22 +158,31 @@ class _ProdukPickerSheetState extends State<ProdukPickerSheet> {
                       clipBehavior: Clip.antiAlias,
                       child: ListTile(
                         onTap: () => Navigator.of(context).pop(item),
-                        leading: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.primary
-                                : AppColors.primarySoft,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            Icons.inventory_2_outlined,
-                            size: 20,
-                            color: isSelected
-                                ? Colors.white
-                                : AppColors.primary,
-                          ),
+                        leading: Builder(
+                          builder: (context) {
+                            final fotoUrl = context
+                                .watch<StokProvider>()
+                                .findProdukById(item.id)
+                                ?.fotoUrl;
+                            final hasImage =
+                                fotoUrl != null && fotoUrl.trim().isNotEmpty;
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                color: const Color(0xFFE2E8F0),
+                                child: hasImage
+                                    ? Image.network(
+                                        fotoUrl,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) =>
+                                            const SizedBox.shrink(),
+                                      )
+                                    : null,
+                              ),
+                            );
+                          },
                         ),
                         title: Text(
                           item.namaBarang,

@@ -23,6 +23,7 @@ class _OpnamePageState extends State<OpnamePage> {
   final TextEditingController _brandController = TextEditingController();
   String _brandQuery = '';
   String _searchQuery = '';
+  bool _isCollapsed = false;
 
   @override
   void initState() {
@@ -113,12 +114,54 @@ class _OpnamePageState extends State<OpnamePage> {
         children: [
           // Header ungu flat dengan Tanggal & 2 Filter (Brand + SKU/Nama + Scan)
           Container(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             decoration: const BoxDecoration(
               color: AppColors.primary,
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
             ),
-            child: Column(
+            child: AnimatedCrossFade(
+              duration: const Duration(milliseconds: 240),
+              firstCurve: Curves.easeInOutCubic,
+              secondCurve: Curves.easeInOutCubic,
+              sizeCurve: Curves.easeInOutCubic,
+              crossFadeState: _isCollapsed
+                  ? CrossFadeState.showSecond
+                  : CrossFadeState.showFirst,
+              secondChild: Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    () {
+                      final parts = <String>[];
+                      if (_brandQuery.trim().isNotEmpty) {
+                        parts.add('Brand: ${_brandQuery.trim()}');
+                      }
+                      if (_searchQuery.trim().isNotEmpty) {
+                        parts.add('"${_searchQuery.trim()}"');
+                      }
+                      return parts.isEmpty
+                          ? 'Filter: Semua Produk'
+                          : 'Filter: ${parts.join(' • ')}';
+                    }(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ),
+              firstChild: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
@@ -169,6 +212,7 @@ class _OpnamePageState extends State<OpnamePage> {
                                   border: InputBorder.none,
                                   enabledBorder: InputBorder.none,
                                   focusedBorder: InputBorder.none,
+                                  filled: false,
                                   isDense: true,
                                   contentPadding: EdgeInsets.zero,
                                 ),
@@ -189,6 +233,7 @@ class _OpnamePageState extends State<OpnamePage> {
                                   ),
                                 ),
                               ),
+                            const SizedBox(width: 12),
                           ],
                         ),
                       ),
@@ -225,6 +270,9 @@ class _OpnamePageState extends State<OpnamePage> {
                                     color: AppColors.textMuted,
                                   ),
                                   border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  filled: false,
                                   isDense: true,
                                   contentPadding: EdgeInsets.zero,
                                 ),
@@ -237,7 +285,7 @@ class _OpnamePageState extends State<OpnamePage> {
                                   setState(() => _searchQuery = '');
                                 },
                                 child: const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4),
+                                  padding: EdgeInsets.symmetric(horizontal: 8),
                                   child: Icon(
                                     Icons.close_rounded,
                                     size: 16,
@@ -245,31 +293,25 @@ class _OpnamePageState extends State<OpnamePage> {
                                   ),
                                 ),
                               ),
-                            InkWell(
-                              onTap: _handleScanBarcode,
-                              borderRadius: BorderRadius.circular(10),
-                              child: Container(
-                                width: 34,
-                                height: 34,
-                                margin: const EdgeInsets.only(right: 5),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primarySoft,
-                                  borderRadius: BorderRadius.circular(9),
-                                ),
-                                child: const Icon(
-                                  Icons.qr_code_scanner_rounded,
-                                  size: 18,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ),
+                            const SizedBox(width: 6),
                           ],
                         ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: 'Scan Barcode',
+                      onPressed: _handleScanBarcode,
+                      icon: const Icon(
+                        Icons.qr_code_scanner_rounded,
+                        size: 24,
+                        color: Colors.white,
                       ),
                     ),
                   ],
                 ),
               ],
+            ),
             ),
           ),
 
@@ -303,8 +345,18 @@ class _OpnamePageState extends State<OpnamePage> {
 
                 return RefreshIndicator(
                   onRefresh: () => opnameProv.loadKloterOptions(),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (notification) {
+                      if (notification.metrics.axis == Axis.vertical) {
+                        final shouldCollapse = notification.metrics.pixels > 16;
+                        if (shouldCollapse != _isCollapsed) {
+                          setState(() => _isCollapsed = shouldCollapse);
+                        }
+                      }
+                      return false;
+                    },
+                    child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
                     itemCount: filteredProducts.length,
                     itemBuilder: (context, index) {
                       final entry = filteredProducts[index];
@@ -314,6 +366,7 @@ class _OpnamePageState extends State<OpnamePage> {
                         barangMeta: barangById[entry.key],
                       );
                     },
+                    ),
                   ),
                 );
               },
@@ -447,7 +500,6 @@ class _OpnameProductCardState extends State<_OpnameProductCard> {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
-      elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: const BorderSide(color: AppColors.border),
@@ -467,22 +519,14 @@ class _OpnameProductCardState extends State<_OpnameProductCard> {
                   child: Container(
                     width: 64,
                     height: 64,
-                    color: AppColors.primarySoft,
+                    color: const Color(0xFFE2E8F0),
                     child: fotoUrl != null && fotoUrl.isNotEmpty
                         ? Image.network(
                             fotoUrl,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const Icon(
-                              Icons.inventory_2_rounded,
-                              color: AppColors.primary,
-                              size: 28,
-                            ),
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
                           )
-                        : const Icon(
-                            Icons.inventory_2_rounded,
-                            color: AppColors.primary,
-                            size: 28,
-                          ),
+                        : null,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -531,24 +575,40 @@ class _OpnameProductCardState extends State<_OpnameProductCard> {
             ),
             const SizedBox(height: 12),
 
-            // Total, Gudang, Display
+            // Gudang, Display, Total (minimalis seperti Transaksi)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.primarySoft.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(12),
+                color: AppColors.primarySoft.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _StokPill(
-                    label: 'Total',
-                    value: '$_totalSistem',
-                    isPrimary: true,
+                  Text(
+                    'Gudang: $_totalGudang',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
-                  const SizedBox(width: 12),
-                  _StokPill(label: 'Gudang', value: '$_totalGudang'),
-                  const SizedBox(width: 12),
-                  _StokPill(label: 'Display', value: '$_totalDisplay'),
+                  Text(
+                    'Display: $_totalDisplay',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    'Total: $_totalSistem ${widget.barangMeta?.satuan ?? 'pcs'}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -748,53 +808,6 @@ class _OpnameProductCardState extends State<_OpnameProductCard> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _StokPill extends StatelessWidget {
-  const _StokPill({
-    required this.label,
-    required this.value,
-    this.isPrimary = false,
-  });
-
-  final String label;
-  final String value;
-  final bool isPrimary;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: isPrimary ? AppColors.primary : Colors.white,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: isPrimary ? Colors.white : AppColors.textPrimary,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

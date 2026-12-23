@@ -18,6 +18,7 @@ class BarangListPage extends StatefulWidget {
 
 class _BarangListPageState extends State<BarangListPage> {
   final TextEditingController _searchController = TextEditingController();
+  bool _isCollapsed = false;
 
   @override
   void initState() {
@@ -92,43 +93,95 @@ class _BarangListPageState extends State<BarangListPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Kelola Barang'),
+        title: const Text('Kelola Barang'),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        shape: const Border(),
+        titleTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
+        ),
         actions: [
           Padding(
-            padding: EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 12),
             child: Center(
-              child: StatusBadge(
-                label: '${provider.items.length} SKU',
-                variant: StatusBadgeVariant.purple,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${provider.items.length} SKU',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        icon: Icon(Icons.add_rounded),
-        label: Text('Tambah Barang'),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 96),
+        child: FloatingActionButton.extended(
+          onPressed: () => _openForm(),
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Tambah Barang'),
+        ),
       ),
-      body: Builder(
-        builder: (context) {
-          if (provider.isLoading && provider.items.isEmpty) {
-            return LoadingView(message: 'Memuat master produk...');
-          }
-
-          if (provider.errorMessage != null && provider.items.isEmpty) {
-            return ErrorState(
-              message: provider.errorMessage!,
-              onRetry: () => context.read<BarangProvider>().loadBarangList(),
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: () => context.read<BarangProvider>().loadBarangList(),
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 92),
+      body: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            decoration: const BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+            ),
+            child: AnimatedCrossFade(
+              duration: const Duration(milliseconds: 240),
+              firstCurve: Curves.easeInOutCubic,
+              secondCurve: Curves.easeInOutCubic,
+              sizeCurve: Curves.easeInOutCubic,
+              crossFadeState: _isCollapsed
+                  ? CrossFadeState.showSecond
+                  : CrossFadeState.showFirst,
+              secondChild: Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'Filter: ${provider.selectedKategori}${provider.searchQuery.trim().isNotEmpty ? ' • "${provider.searchQuery.trim()}"' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ),
+              firstChild: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SearchWithScanBar(
                   controller: _searchController,
@@ -138,14 +191,21 @@ class _BarangListPageState extends State<BarangListPage> {
                   onScanResult: provider.setSearchQuery,
                 ),
                 if (kategoriList.length > 1) ...[
-                  SizedBox(height: 12),
-                  SizedBox(
-                    height: 36,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: kategoriList.length,
-                      separatorBuilder: (_, _) => SizedBox(width: 8),
-                      itemBuilder: (context, index) {
+                  const SizedBox(height: 10),
+                  Container(
+                    height: 44,
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: kategoriList.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 6),
+                        itemBuilder: (context, index) {
                         final kategori = kategoriList[index];
                         final isSelected =
                             provider.selectedKategori == kategori;
@@ -156,11 +216,14 @@ class _BarangListPageState extends State<BarangListPage> {
                           onSelected: (_) =>
                               provider.setSelectedKategori(kategori),
                           selectedColor: AppColors.primarySoft,
-                          backgroundColor: AppColors.surface,
-                          side: BorderSide(
-                            color: isSelected
-                                ? AppColors.primary
-                                : AppColors.border,
+                          backgroundColor: Colors.white,
+                          shape: StadiumBorder(
+                            side: BorderSide(
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : AppColors.border,
+                              width: 1,
+                            ),
                           ),
                           labelStyle: TextStyle(
                             fontSize: 12.5,
@@ -169,43 +232,83 @@ class _BarangListPageState extends State<BarangListPage> {
                                 : FontWeight.w500,
                             color: isSelected
                                 ? AppColors.primary
-                                : AppColors.textSecondary,
+                                : AppColors.textPrimary,
                           ),
                         );
                       },
                     ),
                   ),
-                ],
-                SizedBox(height: 14),
-                if (items.isEmpty)
-                  Padding(
-                    padding: EdgeInsets.only(top: 40),
-                    child: EmptyState(
-                      icon: Icons.category_outlined,
-                      title: provider.items.isEmpty
-                          ? 'Belum Ada Master Barang'
-                          : 'Barang Tidak Ditemukan',
-                      subtitle: provider.items.isEmpty
-                          ? 'Tekan tombol Tambah Barang untuk menambahkan produk kosmetik baru.'
-                          : 'Ubah kata kunci pencarian atau kategori filter.',
-                    ),
-                  )
-                else
-                  ...items.map(
-                    (barang) => Padding(
-                      padding: EdgeInsets.only(bottom: 10),
-                      child: BarangCard(
-                        barang: barang,
-                        canDelete: isAdmin,
-                        onEdit: () => _openForm(barang: barang),
-                        onDelete: isAdmin ? () => _confirmDelete(barang) : null,
-                      ),
-                    ),
                   ),
+                ],
               ],
             ),
-          );
-        },
+            ),
+          ),
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                if (provider.isLoading && provider.items.isEmpty) {
+                  return LoadingView(message: 'Memuat master produk...');
+                }
+
+                if (provider.errorMessage != null && provider.items.isEmpty) {
+                  return ErrorState(
+                    message: provider.errorMessage!,
+                    onRetry: () =>
+                        context.read<BarangProvider>().loadBarangList(),
+                  );
+                }
+
+                return RefreshIndicator(
+                  onRefresh: () =>
+                      context.read<BarangProvider>().loadBarangList(),
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (notification) {
+                      if (notification.metrics.axis == Axis.vertical) {
+                        final shouldCollapse = notification.metrics.pixels > 16;
+                        if (shouldCollapse != _isCollapsed) {
+                          setState(() => _isCollapsed = shouldCollapse);
+                        }
+                      }
+                      return false;
+                    },
+                    child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
+                    children: [
+                      if (items.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 40),
+                          child: EmptyState(
+                            icon: Icons.category_outlined,
+                            title: provider.items.isEmpty
+                                ? 'Belum Ada Master Barang'
+                                : 'Barang Tidak Ditemukan',
+                            subtitle: provider.items.isEmpty
+                                ? 'Tekan tombol Tambah Barang untuk menambahkan produk kosmetik baru.'
+                                : 'Ubah kata kunci pencarian atau kategori filter.',
+                          ),
+                        )
+                      else
+                        ...items.map(
+                          (barang) => Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: BarangCard(
+                              barang: barang,
+                              canDelete: isAdmin,
+                              onEdit: () => _openForm(barang: barang),
+                              onDelete:
+                                  isAdmin ? () => _confirmDelete(barang) : null,
+                            ),
+                          ),
+                        ),
+                    ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
 import '../../../../../core/widgets/core_widgets.dart';
 import '../../../../scanner/presentation/pages/barcode_scanner_page.dart';
+import '../../../../stok/presentation/providers/stok_provider.dart';
 import '../../domain/entities/barang_masuk_kloter.dart';
 import '../../domain/entities/barang_masuk_params.dart';
 import '../../domain/entities/barang_masuk_produk.dart';
@@ -301,18 +302,32 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                             else
                               Row(
                                 children: [
-                                  Container(
-                                    width: 42,
-                                    height: 42,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primarySoft,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Icon(
-                                      Icons.inventory_2_rounded,
-                                      color: AppColors.primary,
-                                      size: 22,
-                                    ),
+                                  Builder(
+                                    builder: (context) {
+                                      final fotoUrl = context
+                                          .watch<StokProvider>()
+                                          .findProdukById(_selectedProduk!.id)
+                                          ?.fotoUrl;
+                                      final hasImage =
+                                          fotoUrl != null &&
+                                          fotoUrl.trim().isNotEmpty;
+                                      return ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Container(
+                                          width: 42,
+                                          height: 42,
+                                          color: const Color(0xFFE2E8F0),
+                                          child: hasImage
+                                              ? Image.network(
+                                                  fotoUrl,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, _, _) =>
+                                                      const SizedBox.shrink(),
+                                                )
+                                              : null,
+                                        ),
+                                      );
+                                    },
                                   ),
                                   SizedBox(width: 12),
                                   Expanded(
@@ -531,7 +546,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                 ),
               ),
             ),
-            RiwayatMasukTab(),
+            RiwayatMasukTab(filterSku: _selectedProduk?.sku),
           ],
         ),
       ),

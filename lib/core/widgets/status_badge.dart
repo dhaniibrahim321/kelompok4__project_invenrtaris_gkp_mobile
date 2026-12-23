@@ -54,42 +54,32 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg) = switch (variant) {
-      StatusBadgeVariant.success => (AppColors.successBg, AppColors.successText),
-      StatusBadgeVariant.warning => (AppColors.warningBg, AppColors.warningText),
-      StatusBadgeVariant.danger => (AppColors.dangerBg, AppColors.dangerText),
-      StatusBadgeVariant.info => (AppColors.infoBg, AppColors.infoText),
-      StatusBadgeVariant.purple => (AppColors.primarySoft, AppColors.primary),
-      StatusBadgeVariant.neutral => (
-          const Color(0xFFF1F5F9),
-          AppColors.textSecondary,
-        ),
+    final fg = switch (variant) {
+      StatusBadgeVariant.success => AppColors.successText,
+      StatusBadgeVariant.warning => AppColors.warningText,
+      StatusBadgeVariant.danger => AppColors.dangerText,
+      StatusBadgeVariant.info => AppColors.infoText,
+      StatusBadgeVariant.purple => AppColors.primary,
+      StatusBadgeVariant.neutral => AppColors.textSecondary,
     };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 13, color: fg),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              color: fg,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.1,
-            ),
-          ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 13, color: fg),
+          const SizedBox(width: 4),
         ],
-      ),
+        Text(
+          label,
+          style: TextStyle(
+            color: fg,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.1,
+          ),
+        ),
+      ],
     );
   }
 }
