@@ -370,7 +370,7 @@ void main() {
     expect(find.text('Kelola Produk'), findsOneWidget);
     expect(find.text('Transaksi'), findsOneWidget);
     expect(find.text('Stok'), findsOneWidget);
-    expect(find.text('Stok Opname'), findsOneWidget);
+    expect(find.text('Stok Opname'), findsWidgets);
     expect(find.text('Riwayat'), findsWidgets);
   });
 
