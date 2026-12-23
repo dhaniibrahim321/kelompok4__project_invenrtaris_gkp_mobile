@@ -5,7 +5,6 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/core_widgets.dart';
 import '../../../auth/presentation/pages/profile_page.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
-import '../../../riwayat/presentation/pages/riwayat_page.dart';
 import '../../../scanner/domain/usecases/find_barang_by_sku.dart';
 import '../../../scanner/presentation/pages/barcode_scanner_page.dart';
 import '../../../stok/presentation/providers/stok_provider.dart';
@@ -167,15 +166,6 @@ class _DashboardPageState extends State<DashboardPage> {
                   .where((e) =>
                       e.namaBarang.toLowerCase().contains(query) ||
                       e.namaKloter.toLowerCase().contains(query))
-                  .toList();
-
-          final filteredAktivitas = query.isEmpty
-              ? data.aktivitasTerbaru
-              : data.aktivitasTerbaru
-                  .where((e) =>
-                      e.namaBarang.toLowerCase().contains(query) ||
-                      e.namaKloter.toLowerCase().contains(query) ||
-                      e.namaPetugas.toLowerCase().contains(query))
                   .toList();
 
           return RefreshIndicator(
@@ -1171,25 +1161,6 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _CompactEmptyCard extends StatelessWidget {
-  const _CompactEmptyCard({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Text(
-          message,
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-        ),
-      ),
-    );
-  }
-}
-
 class _PeringatanStokTile extends StatelessWidget {
   const _PeringatanStokTile({
     required this.item,
@@ -1447,51 +1418,6 @@ class _PeringatanEdTile extends StatelessWidget {
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AktivitasTile extends StatelessWidget {
-  const _AktivitasTile({required this.item});
-
-  final AktivitasItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final (label, variant) = switch (item.jenis.toLowerCase()) {
-      'masuk' => ('Masuk', StatusBadgeVariant.success),
-      'pergerakan' => ('Pindah', StatusBadgeVariant.purple),
-      'terjual' => ('Terjual', StatusBadgeVariant.info),
-      'return' => ('Return', StatusBadgeVariant.warning),
-      'opname' => ('Opname', StatusBadgeVariant.neutral),
-      _ => (item.jenis, StatusBadgeVariant.neutral),
-    };
-
-    return Card(
-      child: ListTile(
-        dense: true,
-        leading: StatusBadge(label: label, variant: variant),
-        title: Text(
-          '${item.namaBarang} (${item.namaKloter})',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-        ),
-        subtitle: Text(
-          '${item.lokasi} • ${AppFormatters.formatTanggal(item.tanggal)} • ${item.namaPetugas}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
-        ),
-        trailing: Text(
-          '${item.jumlah} pcs',
-          style: const TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 13,
-            color: AppColors.textPrimary,
-          ),
         ),
       ),
     );
