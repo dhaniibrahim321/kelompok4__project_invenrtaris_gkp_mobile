@@ -392,28 +392,76 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                     SizedBox(height: 18),
                     _SectionLabel('2. Pengaturan Kloter'),
                     SizedBox(height: 8),
-                    SegmentedButton<_ModeKloter>(
-                      segments: [
-                        ButtonSegment(
-                          value: _ModeKloter.baru,
-                          label: Text('Kloter Baru'),
-                          icon: Icon(Icons.add_circle_outline_rounded, size: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _modeKloter == _ModeKloter.baru
+                              ? FilledButton.icon(
+                                  onPressed: provider.isSubmitting
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _modeKloter = _ModeKloter.baru;
+                                            _formWarning = null;
+                                          });
+                                        },
+                                  icon: const Icon(
+                                    Icons.add_circle_outline_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Kloter Baru'),
+                                )
+                              : OutlinedButton.icon(
+                                  onPressed: provider.isSubmitting
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _modeKloter = _ModeKloter.baru;
+                                            _formWarning = null;
+                                          });
+                                        },
+                                  icon: const Icon(
+                                    Icons.add_circle_outline_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Kloter Baru'),
+                                ),
                         ),
-                        ButtonSegment(
-                          value: _ModeKloter.existing,
-                          label: Text('Kloter Existing'),
-                          icon: Icon(Icons.layers_outlined, size: 18),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _modeKloter == _ModeKloter.existing
+                              ? FilledButton.icon(
+                                  onPressed: provider.isSubmitting
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _modeKloter = _ModeKloter.existing;
+                                            _formWarning = null;
+                                          });
+                                        },
+                                  icon: const Icon(
+                                    Icons.layers_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Kloter Existing'),
+                                )
+                              : OutlinedButton.icon(
+                                  onPressed: provider.isSubmitting
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _modeKloter = _ModeKloter.existing;
+                                            _formWarning = null;
+                                          });
+                                        },
+                                  icon: const Icon(
+                                    Icons.layers_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Kloter Existing'),
+                                ),
                         ),
                       ],
-                      selected: {_modeKloter},
-                      onSelectionChanged: provider.isSubmitting
-                          ? null
-                          : (selection) {
-                              setState(() {
-                                _modeKloter = selection.first;
-                                _formWarning = null;
-                              });
-                            },
                     ),
                     SizedBox(height: 12),
                     Card(

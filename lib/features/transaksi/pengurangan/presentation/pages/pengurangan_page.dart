@@ -467,21 +467,48 @@ class _PenguranganPageState extends State<PenguranganPage>
                   ),
                 ),
                 SizedBox(height: 8),
-                SegmentedButton<String>(
-                  segments: [
-                    ButtonSegment<String>(
-                      value: 'terjual',
-                      label: Text('Terjual'),
-                      icon: Icon(Icons.point_of_sale_rounded, size: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _alasan == 'terjual'
+                          ? FilledButton.icon(
+                              onPressed: () => _onAlasanChanged('terjual'),
+                              icon: const Icon(
+                                Icons.point_of_sale_rounded,
+                                size: 18,
+                              ),
+                              label: const Text('Terjual'),
+                            )
+                          : OutlinedButton.icon(
+                              onPressed: () => _onAlasanChanged('terjual'),
+                              icon: const Icon(
+                                Icons.point_of_sale_rounded,
+                                size: 18,
+                              ),
+                              label: const Text('Terjual'),
+                            ),
                     ),
-                    ButtonSegment<String>(
-                      value: 'return',
-                      label: Text('Return'),
-                      icon: Icon(Icons.assignment_return_outlined, size: 18),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _alasan == 'return'
+                          ? FilledButton.icon(
+                              onPressed: () => _onAlasanChanged('return'),
+                              icon: const Icon(
+                                Icons.assignment_return_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Return'),
+                            )
+                          : OutlinedButton.icon(
+                              onPressed: () => _onAlasanChanged('return'),
+                              icon: const Icon(
+                                Icons.assignment_return_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Return'),
+                            ),
                     ),
                   ],
-                  selected: <String>{_alasan},
-                  onSelectionChanged: (values) => _onAlasanChanged(values.first),
                 ),
                 SizedBox(height: 16),
                 Text(
