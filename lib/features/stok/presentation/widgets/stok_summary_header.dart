@@ -18,10 +18,10 @@ class StokSummaryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(14),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         children: [
@@ -36,7 +36,7 @@ class StokSummaryHeader extends StatelessWidget {
           Container(
             width: 1,
             height: 40,
-            color: Colors.white.withValues(alpha: 0.2),
+            color: AppColors.border,
           ),
           Expanded(
             child: _SummaryMetric(
@@ -49,7 +49,7 @@ class StokSummaryHeader extends StatelessWidget {
           Container(
             width: 1,
             height: 40,
-            color: Colors.white.withValues(alpha: 0.2),
+            color: AppColors.border,
           ),
           Expanded(
             child: _SummaryMetric(
@@ -87,23 +87,23 @@ class _SummaryMetric extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 14, color: AppColors.lavender),
-              SizedBox(width: 4),
+              Icon(icon, size: 14, color: AppColors.primary),
+              const SizedBox(width: 4),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 11.5,
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: AppColors.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
             ],
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -113,21 +113,21 @@ class _SummaryMetric extends StatelessWidget {
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    color: AppColors.primary,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
-              SizedBox(width: 4),
+              const SizedBox(width: 4),
               Text(
                 unit,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.lavender,
+                  color: AppColors.textMuted,
                 ),
               ),
             ],
