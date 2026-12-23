@@ -180,14 +180,8 @@ class _InitialAvatar extends StatelessWidget {
       width: 52,
       height: 52,
       decoration: BoxDecoration(
-        color: AppColors.primarySoft,
+        color: const Color(0xFFE2E8F0),
         borderRadius: BorderRadius.circular(12),
-      ),
-      alignment: Alignment.center,
-      child: const Icon(
-        Icons.inventory_2_rounded,
-        color: AppColors.primary,
-        size: 24,
       ),
     );
   }
