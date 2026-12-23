@@ -139,7 +139,12 @@ class _ProdukPickerSheetState extends State<ProdukPickerSheet> {
                   );
                 }
                 return ListView.separated(
-                  padding: EdgeInsets.all(12),
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    12,
+                    12,
+                    MediaQuery.of(context).padding.bottom + 84,
+                  ),
                   itemCount: provider.barangOptions.length,
                   separatorBuilder: (_, _) => SizedBox(height: 6),
                   itemBuilder: (_, index) {
@@ -156,17 +161,8 @@ class _ProdukPickerSheetState extends State<ProdukPickerSheet> {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.primary
-                                : AppColors.primarySoft,
+                            color: const Color(0xFFE2E8F0),
                             borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            Icons.inventory_2_outlined,
-                            size: 20,
-                            color: isSelected
-                                ? Colors.white
-                                : AppColors.primary,
                           ),
                         ),
                         title: Text(
