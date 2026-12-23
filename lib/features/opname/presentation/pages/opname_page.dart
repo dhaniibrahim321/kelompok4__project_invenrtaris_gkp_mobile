@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/core_widgets.dart';
-import '../../domain/entities/opname_record.dart';
+import '../../../barang/domain/entities/barang.dart';
+import '../../../barang/presentation/providers/barang_provider.dart';
+import '../../../scanner/presentation/pages/barcode_scanner_page.dart';
+import '../../domain/entities/opname_kloter_option.dart';
+import '../../domain/entities/simpan_opname_params.dart';
 import '../providers/opname_provider.dart';
-import 'opname_form_page.dart';
 
 class OpnamePage extends StatefulWidget {
   const OpnamePage({super.key});
@@ -15,94 +19,301 @@ class OpnamePage extends StatefulWidget {
 }
 
 class _OpnamePageState extends State<OpnamePage> {
-  static const _filters = <(String, String)>[
-    ('semua', 'Semua'),
-    ('sesuai', 'Sesuai'),
-    ('kurang', 'Kurang'),
-    ('lebih', 'Lebih'),
-  ];
+  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _brandController = TextEditingController();
+  String _brandQuery = '';
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<OpnameProvider>().loadRiwayat();
+      context.read<OpnameProvider>().loadKloterOptions();
+      final barangProv = context.read<BarangProvider>();
+      if (barangProv.items.isEmpty) {
+        barangProv.loadBarangList();
+      }
     });
   }
 
-  Future<void> _openForm() async {
-    await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const OpnameFormPage()),
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _brandController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleScanBarcode() async {
+    final sku = await BarcodeScannerPage.scan(
+      context,
+      title: 'Scan Barcode Opname',
     );
+    if (sku == null || sku.trim().isEmpty || !mounted) return;
+    _searchController.text = sku.trim();
+    setState(() => _searchQuery = sku.trim());
   }
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<OpnameProvider>();
+    final opnameProv = context.watch<OpnameProvider>();
+    final barangProv = context.watch<BarangProvider>();
+
+    // Map idBarang -> Barang metadata (brand, varian, fotoUrl)
+    final Map<int, Barang> barangById = {
+      for (final b in barangProv.items) b.id: b,
+    };
+
+    // Group kloterOptions by idBarang
+    final Map<int, List<OpnameKloterOption>> groupedByProduct = {};
+    for (final k in opnameProv.kloterOptions) {
+      groupedByProduct.putIfAbsent(k.idBarang, () => []).add(k);
+    }
+
+    final brandQuery = _brandQuery.trim().toLowerCase();
+    final query = _searchQuery.trim().toLowerCase();
+    final filteredProducts = groupedByProduct.entries.where((entry) {
+      final kloters = entry.value;
+      final first = kloters.first;
+      final meta = barangById[entry.key];
+      final brand = meta?.brand.trim() ?? '';
+
+      if (brandQuery.isNotEmpty &&
+          !brand.toLowerCase().contains(brandQuery)) {
+        return false;
+      }
+
+      if (query.isNotEmpty) {
+        final matchName = first.namaBarang.toLowerCase().contains(query);
+        final matchSku = first.sku.toLowerCase().contains(query);
+        final matchBrand = brand.toLowerCase().contains(query);
+        if (!matchName && !matchSku && !matchBrand) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Stock Opname')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openForm,
+      appBar: AppBar(
+        title: const Text('Stok Opname'),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Input Opname'),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        shape: const Border(),
+        titleTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
+        ),
       ),
       body: Column(
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
-              children: _filters.map((entry) {
-                final (value, label) = entry;
-                final isSelected = provider.selectedStatus == value;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(label),
-                    selected: isSelected,
-                    onSelected: (_) => provider.loadRiwayat(status: value),
-                  ),
-                );
-              }).toList(),
+          // Header ungu flat dengan Tanggal & 2 Filter (Brand + SKU/Nama + Scan)
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            decoration: const BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.calendar_today_rounded,
+                      color: Colors.white,
+                      size: 15,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Tanggal: ${AppFormatters.formatTanggal(DateTime.now())}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    // Filter 1: Brand (ketik bebas)
+                    Expanded(
+                      flex: 4,
+                      child: Container(
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                controller: _brandController,
+                                onChanged: (v) =>
+                                    setState(() => _brandQuery = v),
+                                style: const TextStyle(fontSize: 13),
+                                decoration: const InputDecoration(
+                                  hintText: 'Brand...',
+                                  hintStyle: TextStyle(
+                                    fontSize: 12.5,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                            ),
+                            if (_brandQuery.isNotEmpty)
+                              GestureDetector(
+                                onTap: () {
+                                  _brandController.clear();
+                                  setState(() => _brandQuery = '');
+                                },
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 6),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 16,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // Filter 2: SKU / Nama Produk + Scan Barcode
+                    Expanded(
+                      flex: 6,
+                      child: Container(
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 10),
+                            const Icon(
+                              Icons.search_rounded,
+                              size: 18,
+                              color: AppColors.textMuted,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: TextField(
+                                controller: _searchController,
+                                onChanged: (v) =>
+                                    setState(() => _searchQuery = v),
+                                style: const TextStyle(fontSize: 13),
+                                decoration: const InputDecoration(
+                                  hintText: 'SKU / nama produk',
+                                  hintStyle: TextStyle(
+                                    fontSize: 12.5,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                            ),
+                            if (_searchQuery.isNotEmpty)
+                              GestureDetector(
+                                onTap: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 4),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 16,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              ),
+                            InkWell(
+                              onTap: _handleScanBarcode,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                margin: const EdgeInsets.only(right: 5),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primarySoft,
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                child: const Icon(
+                                  Icons.qr_code_scanner_rounded,
+                                  size: 18,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
+
+          // Daftar Produk untuk Stok Opname
           Expanded(
             child: Builder(
               builder: (context) {
-                if (provider.isLoading && provider.records.isEmpty) {
-                  return const LoadingView(message: 'Memuat riwayat opname...');
-                }
-
-                if (provider.errorMessage != null && provider.records.isEmpty) {
-                  return ErrorState(
-                    message: provider.errorMessage!,
-                    onRetry: () => provider.loadRiwayat(),
+                if (opnameProv.isLoadingOptions &&
+                    opnameProv.kloterOptions.isEmpty) {
+                  return const LoadingView(
+                    message: 'Memuat data produk & kloter...',
                   );
                 }
 
-                if (provider.records.isEmpty) {
+                if (opnameProv.errorMessage != null &&
+                    opnameProv.kloterOptions.isEmpty) {
+                  return ErrorState(
+                    message: opnameProv.errorMessage!,
+                    onRetry: () => opnameProv.loadKloterOptions(),
+                  );
+                }
+
+                if (filteredProducts.isEmpty) {
                   return EmptyState(
-                    icon: Icons.fact_check_outlined,
-                    title: 'Belum Ada Riwayat Opname',
-                    subtitle:
-                        'Tekan tombol Input Opname untuk mulai mengecek stok fisik.',
-                    actionLabel: 'Input Opname',
-                    onAction: _openForm,
+                    title: 'Produk Tidak Ditemukan',
+                    subtitle: query.isEmpty && brandQuery.isEmpty
+                        ? 'Belum ada kloter aktif untuk dilakukan stok opname.'
+                        : 'Tidak ada produk yang cocok dengan filter saat ini.',
                   );
                 }
 
                 return RefreshIndicator(
-                  onRefresh: () => provider.loadRiwayat(),
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
-                    itemCount: provider.records.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (_, index) =>
-                        _OpnameRecordCard(record: provider.records[index]),
+                  onRefresh: () => opnameProv.loadKloterOptions(),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                    itemCount: filteredProducts.length,
+                    itemBuilder: (context, index) {
+                      final entry = filteredProducts[index];
+                      return _OpnameProductCard(
+                        key: ValueKey<int>(entry.key),
+                        kloters: entry.value,
+                        barangMeta: barangById[entry.key],
+                      );
+                    },
                   ),
                 );
               },
@@ -114,80 +325,476 @@ class _OpnamePageState extends State<OpnamePage> {
   }
 }
 
-class _OpnameRecordCard extends StatelessWidget {
-  const _OpnameRecordCard({required this.record});
+class _OpnameProductCard extends StatefulWidget {
+  const _OpnameProductCard({
+    super.key,
+    required this.kloters,
+    this.barangMeta,
+  });
 
-  final OpnameRecord record;
+  final List<OpnameKloterOption> kloters;
+  final Barang? barangMeta;
+
+  @override
+  State<_OpnameProductCard> createState() => _OpnameProductCardState();
+}
+
+class _OpnameProductCardState extends State<_OpnameProductCard> {
+  late TextEditingController _fisikController;
+  late int _selectedKloterId;
+  String _selectedLokasi = 'gudang';
+  bool _isSaving = false;
+
+  int get _totalGudang =>
+      widget.kloters.fold(0, (sum, k) => sum + k.stokGudang);
+  int get _totalDisplay =>
+      widget.kloters.fold(0, (sum, k) => sum + k.stokDisplay);
+  int get _totalSistem => _totalGudang + _totalDisplay;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedKloterId = widget.kloters.first.idKloter;
+    _fisikController = TextEditingController(text: '$_totalSistem');
+  }
+
+  @override
+  void didUpdateWidget(covariant _OpnameProductCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.kloters.any((k) => k.idKloter == _selectedKloterId)) {
+      _selectedKloterId = widget.kloters.first.idKloter;
+    }
+  }
+
+  @override
+  void dispose() {
+    _fisikController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _simpanOpname() async {
+    final fisikTotal = int.tryParse(_fisikController.text.trim());
+    if (fisikTotal == null || fisikTotal < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Masukkan jumlah stok fisik yang valid.')),
+      );
+      return;
+    }
+
+    final selisih = fisikTotal - _totalSistem;
+    final selectedKloter = widget.kloters.firstWhere(
+      (k) => k.idKloter == _selectedKloterId,
+      orElse: () => widget.kloters.first,
+    );
+
+    final stokLokasiSekarang = selectedKloter.stokByLokasi(_selectedLokasi);
+    final stokFisikLokasiBaru = stokLokasiSekarang + selisih;
+
+    if (stokFisikLokasiBaru < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Stok $_selectedLokasi di ${selectedKloter.namaKloter} ($stokLokasiSekarang) tidak cukup untuk pengurangan ${selisih.abs()}.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    final ok = await context.read<OpnameProvider>().submitOpname(
+          SimpanOpnameParams(
+            idKloter: selectedKloter.idKloter,
+            lokasi: _selectedLokasi,
+            stokFisik: stokFisikLokasiBaru,
+            tanggalOpname: DateTime.now(),
+            terapkanKeStok: true,
+            catatan: selisih == 0
+                ? 'Sesuai (Total sistem $_totalSistem)'
+                : 'Penyesuaian ${selisih > 0 ? '+$selisih' : selisih} dari total $_totalSistem ke $fisikTotal',
+          ),
+        );
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+
+    if (ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Stok opname ${selectedKloter.namaBarang} berhasil disimpan.',
+          ),
+        ),
+      );
+      await context.read<OpnameProvider>().loadKloterOptions();
+    } else {
+      final err = context.read<OpnameProvider>().errorMessage;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err ?? 'Gagal menyimpan stok opname.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final selisihText =
-        '${record.selisih > 0 ? '+' : ''}${record.selisih} pcs';
+    final first = widget.kloters.first;
+    final brand = widget.barangMeta?.brand ?? '';
+    final varian = widget.barangMeta?.varian ?? '';
+    final fotoUrl = widget.barangMeta?.fotoUrl;
+
+    final fisikInput = int.tryParse(_fisikController.text.trim()) ?? _totalSistem;
+    final selisih = fisikInput - _totalSistem;
+    final isSesuai = selisih == 0;
 
     return Card(
+      margin: const EdgeInsets.only(bottom: 14),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Baris Atas: Info Produk + Total/Gudang/Display
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Gambar Produk
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    color: AppColors.primarySoft,
+                    child: fotoUrl != null && fotoUrl.isNotEmpty
+                        ? Image.network(
+                            fotoUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.inventory_2_rounded,
+                              color: AppColors.primary,
+                              size: 28,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.inventory_2_rounded,
+                            color: AppColors.primary,
+                            size: 28,
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                // Nama, Brand/Varian, SKU
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        first.namaBarang,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      if (brand.isNotEmpty || varian.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            [brand, varian]
+                                .where((e) => e.isNotEmpty)
+                                .join(' • '),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          'SKU: ${first.sku}',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Total, Gudang, Display
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  _StokPill(
+                    label: 'Total',
+                    value: '$_totalSistem',
+                    isPrimary: true,
+                  ),
+                  const SizedBox(width: 12),
+                  _StokPill(label: 'Gudang', value: '$_totalGudang'),
+                  const SizedBox(width: 12),
+                  _StokPill(label: 'Display', value: '$_totalDisplay'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Stok Fisik & Keterangan
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    '${record.namaBarang} (${record.namaKloter})',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Stok Fisik',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      TextField(
+                        controller: _fisikController,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Keterangan',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        height: 42,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: isSesuai
+                              ? AppColors.successBg
+                              : AppColors.warningBg,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              selisih > 0 ? '+$selisih' : '$selisih',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: isSesuai
+                                    ? AppColors.successText
+                                    : AppColors.warningText,
+                              ),
+                            ),
+                            Text(
+                              isSesuai ? 'Sesuai' : 'Selisih',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isSesuai
+                                    ? AppColors.successText
+                                    : AppColors.warningText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Pilih Kloter & Gudang / Display
+            Row(
+              children: [
+                Expanded(
+                  flex: 6,
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _selectedKloterId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: 'Pilih Kloter',
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 10,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
+                    items: widget.kloters
+                        .map(
+                          (k) => DropdownMenuItem<int>(
+                            value: k.idKloter,
+                            child: Text(
+                              '${k.namaKloter} (G:${k.stokGudang} D:${k.stokDisplay})',
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() => _selectedKloterId = val);
+                      }
+                    },
                   ),
                 ),
                 const SizedBox(width: 8),
-                StatusBadge.fromOpnameStatus(record.status),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'SKU: ${record.sku} • Lokasi: ${record.lokasi.toUpperCase()} • ${AppFormatters.formatTanggal(record.tanggalOpname)}',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Text(
-                  'Sistem: ${record.stokSistem}  |  Fisik: ${record.stokFisik}',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+                Expanded(
+                  flex: 4,
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _selectedLokasi,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: 'Lokasi',
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 10,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'gudang',
+                        child: Text('Gudang', style: TextStyle(fontSize: 12.5)),
+                      ),
+                      DropdownMenuItem(
+                        value: 'display',
+                        child:
+                            Text('Display', style: TextStyle(fontSize: 12.5)),
+                      ),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() => _selectedLokasi = val);
+                      }
+                    },
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  'Selisih: $selisihText',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
-                ),
               ],
             ),
-            if (record.catatan != null && record.catatan!.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Catatan: ${record.catatan}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
+            const SizedBox(height: 12),
+
+            // Tombol Simpan
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                onPressed: _isSaving ? null : _simpanOpname,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
+                icon: _isSaving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.save_rounded, size: 18),
+                label: Text(_isSaving ? 'Menyimpan...' : 'Simpan'),
               ),
-            ],
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _StokPill extends StatelessWidget {
+  const _StokPill({
+    required this.label,
+    required this.value,
+    this.isPrimary = false,
+  });
+
+  final String label;
+  final String value;
+  final bool isPrimary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: isPrimary ? AppColors.primary : Colors.white,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: isPrimary ? Colors.white : AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

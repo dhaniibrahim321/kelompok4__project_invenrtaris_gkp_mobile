@@ -195,13 +195,10 @@ class _InitialBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       alignment: Alignment.center,
-      child: Text(
-        initial,
-        style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w800,
-          color: AppColors.primary,
-        ),
+      child: const Icon(
+        Icons.inventory_2_rounded,
+        color: AppColors.primary,
+        size: 22,
       ),
     );
   }

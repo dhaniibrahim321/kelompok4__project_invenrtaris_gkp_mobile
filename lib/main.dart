@@ -26,6 +26,7 @@ class SigkpApp extends StatelessWidget {
       title: 'SIGKP Mobile',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      scrollBehavior: const _NoOverscrollBehavior(),
       home: AuthGate(),
     );
 
@@ -37,5 +38,23 @@ class SigkpApp extends StatelessWidget {
       providers: providers,
       child: materialApp,
     );
+  }
+}
+
+class _NoOverscrollBehavior extends MaterialScrollBehavior {
+  const _NoOverscrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const ClampingScrollPhysics();
   }
 }

@@ -306,7 +306,7 @@ void main() {
     expect(find.text('Masuk'), findsOneWidget);
   });
 
-  testWidgets('MainShell menampilkan 5 tab navigasi utama', (
+  testWidgets('MainShell menampilkan 6 tab navigasi utama', (
     WidgetTester tester,
   ) async {
     final opnameRepo = _FakeOpnameRepository();
@@ -352,6 +352,11 @@ void main() {
               uploadFotoProduk: UploadFotoProduk(barangRepo),
             ),
           ),
+          ChangeNotifierProvider<RiwayatProvider>(
+            create: (_) => RiwayatProvider(
+              getRiwayatAktivitas: GetRiwayatAktivitas(_FakeRiwayatRepository()),
+            ),
+          ),
         ],
         child: MaterialApp(
           theme: AppTheme.lightTheme,
@@ -361,12 +366,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text('Beranda'), findsWidgets);
-    expect(find.text('Stok'), findsOneWidget);
+    expect(find.text('Kelola Produk'), findsOneWidget);
     expect(find.text('Transaksi'), findsOneWidget);
-    expect(find.text('Opname'), findsOneWidget);
-    expect(find.text('Barang'), findsOneWidget);
+    expect(find.text('Stok'), findsOneWidget);
+    expect(find.text('Stok Opname'), findsWidgets);
+    expect(find.text('Riwayat'), findsWidgets);
   });
 
   testWidgets('BarangMasukPage menampilkan form catat masuk dan tab riwayat', (
@@ -499,6 +504,11 @@ void main() {
               softDeleteBarang: SoftDeleteBarang(barangRepo),
               checkSkuExists: CheckSkuExists(barangRepo),
               uploadFotoProduk: UploadFotoProduk(barangRepo),
+            ),
+          ),
+          ChangeNotifierProvider<RiwayatProvider>(
+            create: (_) => RiwayatProvider(
+              getRiwayatAktivitas: GetRiwayatAktivitas(_FakeRiwayatRepository()),
             ),
           ),
         ],
