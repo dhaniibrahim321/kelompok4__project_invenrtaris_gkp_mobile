@@ -82,31 +82,40 @@ class StokProdukCard extends StatelessWidget {
               ),
               SizedBox(height: 12),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
-                  color: AppColors.scaffoldBg,
+                  color: AppColors.primarySoft.withValues(alpha: 0.55),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _StockCountColumn(
-                      label: 'Gudang',
-                      value:
-                          '${AppFormatters.formatAngka(produk.totalGudang)} ${produk.satuan}',
+                    Text(
+                      'Gudang: ${AppFormatters.formatAngka(produk.totalGudang)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                    _VerticalDividerLine(),
-                    _StockCountColumn(
-                      label: 'Display',
-                      value:
-                          '${AppFormatters.formatAngka(produk.totalDisplay)} ${produk.satuan}',
+                    Text(
+                      'Display: ${AppFormatters.formatAngka(produk.totalDisplay)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                    _VerticalDividerLine(),
-                    _StockCountColumn(
-                      label: 'Total',
-                      value:
-                          '${AppFormatters.formatAngka(produk.totalStok)} ${produk.satuan}',
-                      highlight: true,
+                    Text(
+                      'Total: ${AppFormatters.formatAngka(produk.totalStok)} ${produk.satuan}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
                     ),
                   ],
                 ),
@@ -191,14 +200,8 @@ class _InitialBox extends StatelessWidget {
       width: 46,
       height: 46,
       decoration: BoxDecoration(
-        color: AppColors.primarySoft,
+        color: const Color(0xFFE2E8F0),
         borderRadius: BorderRadius.circular(10),
-      ),
-      alignment: Alignment.center,
-      child: const Icon(
-        Icons.inventory_2_rounded,
-        color: AppColors.primary,
-        size: 22,
       ),
     );
   }
