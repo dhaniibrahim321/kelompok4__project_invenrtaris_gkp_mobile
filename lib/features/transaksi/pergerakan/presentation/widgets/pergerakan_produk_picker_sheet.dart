@@ -155,7 +155,12 @@ class _PergerakanProdukPickerSheetState
 
                   return ListView.separated(
                     controller: scrollController,
-                    padding: EdgeInsets.all(12),
+                    padding: EdgeInsets.fromLTRB(
+                      12,
+                      12,
+                      12,
+                      MediaQuery.of(context).padding.bottom + 84,
+                    ),
                     itemCount: provider.produkOptions.length,
                     separatorBuilder: (_, _) => SizedBox(height: 8),
                     itemBuilder: (context, index) {
@@ -165,12 +170,21 @@ class _PergerakanProdukPickerSheetState
                         color: isSelected
                             ? AppColors.primarySoft
                             : AppColors.surface,
+                        clipBehavior: Clip.antiAlias,
                         child: ListTile(
                           onTap: () => Navigator.of(context).pop(item),
+                          leading: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE2E8F0),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
                           title: Text(
                             item.namaBarang,
                             style: TextStyle(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               fontSize: 14,
                               color: AppColors.textPrimary,
                             ),
